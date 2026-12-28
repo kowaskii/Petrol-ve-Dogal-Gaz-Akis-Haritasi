@@ -31,6 +31,7 @@ header.w{padding-block:20px 14px}h1{font-size:clamp(26px,3.4vw,38px)}
 @media(max-width:600px){#map{height:58vh}.sep{display:none}}
 </style>
 <style>
+.w [hidden]{display:none}
 .w .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;padding-block:28px}
 h2{font-size:22px;margin-bottom:4px}p{margin:0 0 10px;color:var(--mute);font-size:14px;max-width:70ch}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
@@ -44,15 +45,21 @@ header.w{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-co
 .ut .s{width:40%}.ut td.s{vertical-align:middle}.ut td.s span{display:block;height:8px;border-radius:3px;min-width:2px}.ut td.n{padding-left:12px}
 @media(max-width:600px){.ut .s{display:none}.sw button{padding:0 12px}}
 </style>
-<header class="w"><h1 id="ttl">Dünya petrol akış haritası</h1><div class="sw" role="group" aria-label="Görünüm seçimi"><button data-k="petrol" aria-pressed="true">Petrol</button><button data-k="dogalgaz" aria-pressed="false">Doğal gaz</button><button data-k="uretim" aria-pressed="false">Üretim</button></div></header>
+<style>.bar[hidden],section[hidden]{display:none}</style>
+<header class="w"><h1 id="ttl">Dünya petrol akış haritası</h1><div class="sw" role="group" aria-label="Yakıt seçimi"><button data-k="petrol" aria-pressed="true">Petrol</button><button data-k="dogalgaz" aria-pressed="false">Doğal gaz</button></div></header>
 <div id="app"></div>
 <template id="t-petrol">
 <div class="w bar" id="bar"></div>
 <div id="map"><svg role="img" aria-label="Dünya haritası üzerinde ham petrol akışları, ana boru hatları, boğazlar ve limanlar. Tüm değerler aşağıdaki tablolarda yer alır."></svg>
 <div class="zoom"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button><button id="fs">Tam ekran</button></div>
 <div id="tip" aria-live="polite">Harita yükleniyor</div></div>
+<div class="w bar" id="key" style="padding-top:12px" hidden></div>
 <div class="w bar" id="go" style="padding-top:12px"></div>
 <main class="w">
+<section id="uretim" style="padding-top:28px" hidden><h2 id="uh">Ülkelere göre üretim, 2025</h2><p id="ud">Üretim verisi yükleniyor</p>
+<table class="ut"><thead><tr><th>Ülke</th><th class="s">Dünya payı</th><th class="n">Üretim</th><th class="n">Pay</th></tr></thead><tbody id="tu"></tbody></table>
+<p style="margin-top:12px"><button id="all" hidden></button></p>
+<p style="max-width:none">Üretim kaynağı: ABD Enerji Bilgi İdaresi (EIA), International Energy Statistics, 2025 (Aralık 2026 verisi). Petrol: ham petrol ve kondensat. Doğal gaz: pazarlanabilir kuru gaz. Akış verileri başka kaynaklara dayandığı için rakamlar birebir örtüşmeyebilir.</p></section>
 <div class="g"><section><h2>Boru hatları</h2><p>Milyon varil/gün, nominal veya azami kapasite. Fiili akış daha düşük olabilir.</p><table><thead><tr><th>Hat</th><th class="n">Kapasite</th></tr></thead><tbody id="tp"></tbody></table></section>
 <section><h2>Ticaret akışları, 2025</h2><p>Milyon varil/gün, ham petrol. Deniz ve boru hattı toplamı; 0,5’in altındaki akışlar yok.</p><table><thead><tr><th>Akış</th><th class="n">Hacim</th></tr></thead><tbody id="tf"></tbody></table></section></div>
 <section style="padding-bottom:28px"><h2>Boğazlar</h2><p>Milyon varil/gün, ham petrol ve ürünler. Aynı varil birden çok boğazdan geçebilir; değerler toplanmaz.</p><table><thead><tr><th>Geçiş</th><th class="n">2025 4. çeyrek</th><th class="n">2026 3. çeyrek</th></tr></thead><tbody id="tc"></tbody></table></section>
@@ -65,25 +72,19 @@ header.w{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-co
 <div id="map"><svg role="img" aria-label="Dünya haritası üzerinde LNG ve boru gazı akışları, ana boru hatları, boğazlar ve LNG terminalleri. Tüm değerler aşağıdaki tablolarda yer alır."></svg>
 <div class="zoom"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button><button id="fs">Tam ekran</button></div>
 <div id="tip" aria-live="polite">Harita yükleniyor</div></div>
+<div class="w bar" id="key" style="padding-top:12px" hidden></div>
 <div class="w bar" id="go" style="padding-top:12px"></div>
 <main class="w">
+<section id="uretim" style="padding-top:28px" hidden><h2 id="uh">Ülkelere göre üretim, 2025</h2><p id="ud">Üretim verisi yükleniyor</p>
+<table class="ut"><thead><tr><th>Ülke</th><th class="s">Dünya payı</th><th class="n">Üretim</th><th class="n">Pay</th></tr></thead><tbody id="tu"></tbody></table>
+<p style="margin-top:12px"><button id="all" hidden></button></p>
+<p style="max-width:none">Üretim kaynağı: ABD Enerji Bilgi İdaresi (EIA), International Energy Statistics, 2025 (Aralık 2026 verisi). Petrol: ham petrol ve kondensat. Doğal gaz: pazarlanabilir kuru gaz. Akış verileri başka kaynaklara dayandığı için rakamlar birebir örtüşmeyebilir.</p></section>
 <div class="g"><section><h2>Boru hatları</h2><p>Milyar m³/yıl, yıllık kapasite. Fiili akış farklı olabilir.</p><table><thead><tr><th>Hat</th><th class="n">Kapasite</th></tr></thead><tbody id="tp"></tbody></table></section>
 <section><h2>Ticaret akışları, 2025</h2><p>Milyar m³/yıl. 9’un altındaki akışlar yok.</p><table><thead><tr><th>Akış</th><th class="n">Hacim</th></tr></thead><tbody id="tf"></tbody></table></section></div>
 <section style="padding-bottom:28px"><h2>Boğazlardan LNG geçişi</h2><p>Milyar m³/yıl hızına çevrildi (1 milyar fit³/gün = 10,3). Aynı kargo birden çok boğazdan geçebilir; değerler toplanmaz.</p><table><thead><tr><th>Geçiş</th><th class="n">2025 4. çeyrek</th><th class="n">2026 3. çeyrek</th></tr></thead><tbody id="tc"></tbody></table></section>
 <section id="terminaller" style="padding-bottom:28px"><h2>LNG terminalleri</h2><p>Milyon ton/yıl, kapasite. 1 milyon ton LNG yaklaşık 1,36 milyar m³ gazdır. İthalat terminalleri çoğunlukla kapasitesinin altında çalışır.</p><div class="g" style="padding-block:0"><table><thead><tr><th>Sıvılaştırma (ihracat)</th><th class="n">Kapasite</th></tr></thead><tbody id="tx"></tbody></table><table style="align-self:start"><thead><tr><th>Gazlaştırma (ithalat)</th><th class="n">Kapasite</th></tr></thead><tbody id="tm"></tbody></table></div></section>
 <p style="padding-bottom:32px;max-width:none">Kaynaklar: Energy Institute Statistical Review 2026 (akışlar), EIA Kısa Vadeli Enerji Görünümü, Aralık 2026 (boğazlar), Gazprom, The Diplomat, OIES, S&amp;P Global, GRC, Pipeline &amp; Gas Journal, TAP, Wikipedia ve Rigzone (boru hatları), FERC, Seala, GEM tabanlı listeler, GetTransport, Maritime Executive ve trade.gov (terminaller). Deniz rotaları ve boru hattı güzergâhları temsilidir. Hürmüz’ün 2026 verileri sık revize ediliyor.</p>
 </main>
-</template>
-<template id="t-uretim">
-<div class="w bar" id="fuel" role="group" aria-label="Üretim yakıtı"><button data-f="petrol"><i style="background:var(--me)"></i>Petrol üretimi</button><button data-f="dogalgaz"><i style="background:var(--am)"></i>Doğal gaz üretimi</button></div>
-<div id="map"><svg role="img" aria-label="Ülkelerin dünya üretimindeki payını renk koyuluğuyla gösteren harita. Tüm değerler aşağıdaki tabloda yer alır."></svg>
-<div class="zoom"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button><button id="fs">Tam ekran</button></div>
-<div id="tip" aria-live="polite">Veri yükleniyor</div></div>
-<div class="w bar" id="key" style="padding-top:12px"></div>
-<main class="w" style="padding-block:16px 32px"><h2 id="uh">Ülkelere göre üretim, 2025</h2><p id="ud"></p>
-<table class="ut"><thead><tr><th>Ülke</th><th class="s">Dünya payı</th><th class="n">Üretim</th><th class="n">Pay</th></tr></thead><tbody id="tu"></tbody></table>
-<p style="margin-top:12px"><button id="all" hidden></button></p>
-<p style="max-width:none">Kaynak: ABD Enerji Bilgi İdaresi (EIA), International Energy Statistics, 2025 yılı (Aralık 2026 verisi). Petrol: ham petrol ve kondensat; doğal gaz sıvıları ve biyoyakıtlar dahil değil. Doğal gaz: pazarlanabilir kuru gaz. Akış haritaları başka kaynaklara dayandığı için rakamlar birebir örtüşmeyebilir.</p></main>
 </template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
@@ -92,20 +93,46 @@ header.w{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-co
 let redrawLand=()=>{};
 function landLayer(pr,W,H){
 const box=document.getElementById('map'),cv=document.createElement('canvas'),c=cv.getContext('2d');box.prepend(cv);
-let shapes=[],t=d3.zoomIdentity;
+let shapes=[],shade=null,t=d3.zoomIdentity;
 const draw=n=>{t=n||t;const w=box.clientWidth,h=box.clientHeight,d=devicePixelRatio||1,cw=Math.round(w*d),ch=Math.round(h*d);
 if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
 c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);const s=Math.min(w/W,h/H);c.setTransform(d*s,0,0,d*s,d*(w-W*s)/2,d*(h-H*s)/2);c.translate(t.x,t.y);c.scale(t.k,t.k);
 const css=getComputedStyle(cv);c.fillStyle=css.color;c.strokeStyle=css.outlineColor;c.lineWidth=.8/(s*t.k);c.lineJoin='round';
 // Ülkeler tek tek çizilir ve görünüm dışındakiler atlanır: tek dev yolu çizmekten belirgin biçimde hızlıdır.
 const x0=t.invertX(W/2-w/2/s),x1=t.invertX(W/2+w/2/s),y0=t.invertY(H/2-h/2/s),y1=t.invertY(H/2+h/2/s);
-for(const {p,b} of shapes)if(b[1][0]>=x0&&b[0][0]<=x1&&b[1][1]>=y0&&b[0][1]<=y1){c.fill(p);c.stroke(p)}};
+for(const {p,b,f} of shapes)if(b[1][0]>=x0&&b[0][0]<=x1&&b[1][1]>=y0&&b[0][1]<=y1){c.fill(p);const a=shade&&shade(f);if(a){const land=c.fillStyle;c.globalAlpha=a;c.fillStyle=css.borderTopColor;c.fill(p);c.globalAlpha=1;c.fillStyle=land}c.stroke(p)}};
 // Temaya göre çözülmüş renkleri okumak için; canvas üzerinde görünür bir etkileri yok.
 cv.style.color='var(--land)';cv.style.outlineColor='var(--edge)';
 redrawLand=draw;
-return{draw,set:f=>{const path=d3.geoPath(pr);shapes=f.map(d=>({p:new Path2D(path(d)),b:path.bounds(d)}));draw()}}}
+return{draw,set:f=>{const path=d3.geoPath(pr);shapes=f.map(d=>({p:new Path2D(path(d)),b:path.bounds(d),f:d}));draw()},
+paint:(color,fn)=>{cv.style.borderColor=color;shade=fn;draw()},
+at:(x,y)=>{c.setTransform(1,0,0,1,0,0);const h=shapes.find(s=>c.isPointInPath(s.p,x,y));return h&&h.f}}}
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>redrawLand());
 new MutationObserver(()=>redrawLand()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const getProduction=(()=>{let p;return()=>p||(p=fetch('production.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).catch(e=>{p=null;throw e}))})();
+// Üretim katmanı: açılınca akışlar gizlenir (istenirse tek tek geri açılır), kapanınca önceki seçim geri gelir.
+function productionLayer(fuel,{land,svg,root,on,show,say,base}){
+const $=i=>document.getElementById(i),steps=[[10,1],[5,.78],[2,.58],[.5,.38],[0,.2]],labels=['%10 ve üzeri','%5–10','%2–5','%0,5–2','%0,5’ten az'];
+const x=fuel==='petrol'?{c:'me',n:'petrol',u:'milyon varil/gün',d:'Ham petrol ve kondensat',k:1}:{c:'am',n:'doğal gaz',u:'milyar m³/yıl',d:'Kuru doğal gaz',k:0};
+const tr=(v,n)=>v.toLocaleString('tr-TR',{minimumFractionDigits:n,maximumFractionDigits:n}),num=v=>v<.005?'<0,01':tr(v,v<10?2:1),pct=v=>v<.05?'<%0,1':'%'+tr(v,1),alpha=p=>steps.find(s=>p>=s[0])[1];
+const hint='Koyu renk daha büyük üretim payı demektir. Değer için bir ülkeye gelin veya dokunun.';
+let rows,by=new Map(),all=false,saved;
+const rest=()=>say(on.u?hint:base);
+function table(){
+const total=rows.reduce((a,r)=>a+r[2],0),top=rows.slice(0,10).reduce((a,r)=>a+r[2],0)/total*100;
+$('ud').textContent=`${x.d}, ${x.u}. Dünya toplamı ${tr(total,x.k)}. İlk 10 ülke üretimin ${pct(top)} kadarını sağlıyor.`;
+$('tu').innerHTML=rows.slice(0,all?rows.length:20).map((r,i)=>`<tr><td>${i+1}. ${r[0]}</td><td class="s"><span style="width:${r[2]/rows[0][2]*100}%;background:var(--${x.c})"></span></td><td class="n">${num(r[2])}</td><td class="n">${pct(r[2]/total*100)}</td></tr>`).join('');
+$('all').hidden=false;$('all').textContent=all?'İlk 20 ülkeyi göster':`Tüm ülkeleri göster (${rows.length})`}
+const paint=()=>land.paint(`var(--${x.c})`,on.u?f=>by.has(f.id)?alpha(by.get(f.id).p):0:null);
+$('uh').textContent=`Ülkelere göre ${x.n} üretimi, 2025`;
+$('key').innerHTML=steps.map((s,i)=>`<span style="font-size:14px;margin-right:8px"><i style="background:color-mix(in srgb,var(--${x.c}) ${s[1]*100}%,var(--land));width:14px;height:14px;border-radius:3px;vertical-align:-2px"></i>${labels[i]}</span>`).join('');
+$('all').onclick=()=>{all=!all;table()};
+svg.on('pointermove.prod pointerdown.prod',e=>{if(!on.u||e.target!==svg.node())return;const f=land.at(...d3.pointer(e,root.node()));if(!f)return rest();const h=by.get(f.id);say(h?`${h.r[0]}: ${num(h.r[2])} ${x.u}, dünya üretiminin ${pct(h.p)} kadarı (${h.i+1}. sırada)`:`${f.properties.name}: üretim kaydı yok`)}).on('pointerleave.prod',()=>{if(on.u)rest()});
+return{rest,toggle(){
+if(on.u){Object.assign(on,saved,{u:0})}else{saved={...on};Object.keys(on).forEach(q=>on[q]=0);on.u=1}
+document.querySelectorAll('#bar button').forEach(b=>b.setAttribute('aria-pressed',!!on[b.dataset.q]));
+$('uretim').hidden=$('key').hidden=!on.u;paint();show();rest();
+if(on.u&&!rows)getProduction().then(p=>{rows=p[fuel];const total=rows.reduce((a,r)=>a+r[2],0);by=new Map(rows.map((r,i)=>[r[1],{r,i,p:r[2]/total*100}]));table();paint()}).catch(()=>$('ud').textContent='Üretim verisi yüklenemedi; sayfayı yenileyin.')}}}
 function petrol(){
 const $=i=>document.getElementById(i),fmt=v=>v.toFixed(1).replace('.',',');
 const R={me:'Orta Doğu',am:'Amerika',ru:'Rusya ve Hazar',af:'Afrika'};
@@ -152,11 +179,11 @@ $('tp').innerHTML=P.map(p=>`<tr><td>${p[0]}<small>${p[1]}</small></td><td class=
 $('tf').innerHTML=F.map(f=>`<tr><td>${f[1]} → ${f[2]}</td><td class="n">${fmt(f[3])}</td></tr>`).join('');
 [['tx','x'],['tm','m']].forEach(([i,t])=>$(i).innerHTML=Q.filter(q=>q[0]===t).sort((a,b)=>b[4]-a[4]).map(q=>`<tr><td>${q[1]}<small>${q[5]}</small></td><td class="n">${fmt(q[4])}</td></tr>`).join(''));
 $('tc').innerHTML=C.map(c=>`<tr><td>${c[0]}</td><td class="n">${fmt(c[3])}</td><td class="n">${fmt(c[4])}</td></tr>`).join('');
-const base='Değer için bir çizgiye gelin veya dokunun. Kaydırarak gezinin, tekerlekle yakınlaşın.',tip=t=>$('tip').textContent=t;
+const base='Değer için bir çizgiye gelin veya dokunun. Kaydırarak gezinin, tekerlekle yakınlaşın.',say=t=>$('tip').textContent=t,tip=t=>say(on.u&&t===base?'Koyu renk daha büyük üretim payı demektir. Değer için bir ülkeye gelin veya dokunun.':t);
 const W=1400,H=720,svg=d3.select('#map svg').attr('viewBox',`0 0 ${W} ${H}`),root=svg.append('g');
 const pr=d3.geoNaturalEarth1().rotate([-12,0]).fitExtent([[-40,10],[W+40,H-10]],{type:'MultiPoint',coordinates:[[-155,10],[179,10],[10,76],[10,-52]]});
 const land=landLayer(pr,W,H),gf=root.append('g'),gp=root.append('g'),gl=root.append('g'),gc=root.append('g'),gq=root.append('g');
-const line=d3.line().curve(d3.curveCatmullRom.alpha(.5)),w=v=>Math.max(2,v*2.5),on={me:1,am:1,ru:1,af:1,p:1,c:0,l:0};
+const line=d3.line().curve(d3.curveCatmullRom.alpha(.5)),w=v=>Math.max(2,v*2.5),on={me:1,am:1,ru:1,af:1,p:1,c:0,l:0,u:0};
 const pts=f=>{const p=f[5].map(c=>pr(c)),o=f[4]*1.05;return p.map((q,i)=>{if(!o||i<3||i>p.length-2)return q;const a=p[i-1],b=p[i+1],x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1;return[q[0]-y/n*o,q[1]+x/n*o]})};
 const ns=s=>s.attr('fill','none').attr('vector-effect','non-scaling-stroke').attr('stroke-linecap','round').attr('stroke-linejoin','round');
 const fg=gf.selectAll('g').data(F).join('g');
@@ -197,8 +224,9 @@ $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFull
 const G=[['Dünya'],['Orta Doğu',30,64,10,42],['Avrupa ve Karadeniz',-8,56,34,60],['Hindistan',62,96,4,34],['Doğu Asya',92,146,-4,56],['Kuzey Amerika',-128,-72,22,60]];
 G.forEach(g=>{const b=document.createElement('button');b.textContent=g[0];b.onclick=()=>{if(!g[1]&&g[1]!==0)return T().call(zoom.transform,d3.zoomIdentity);const a=pr([g[1],g[4]]),c=pr([g[2],g[3]]),q=Math.min(14,W/Math.abs(c[0]-a[0]),H/Math.abs(c[1]-a[1]))*.95;T().call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(q).translate(-(a[0]+c[0])/2,-(a[1]+c[1])/2))};$('go').append(b)});
 const show=()=>{fg.style('display',f=>on[f[0]]?null:'none');gp.style('display',on.p?null:'none');gc.style('display',on.c?null:'none');gq.style('display',on.l?null:'none');fg.select('.b').attr('stroke-opacity',on.l?.3:.7);upd()};
-[...Object.entries(R),['-'],['p','Boru hatları'],['c','Boğazlar'],['l','Limanlar']].forEach(([q,n])=>{if(q==='-'){const s=document.createElement('span');s.className='sep';return $('bar').append(s)}
-const b=document.createElement('button');b.innerHTML=`<i style="background:${q==='p'?'repeating-linear-gradient(90deg,var(--pipe) 0 5px,transparent 5px 8px)':q==='c'?'var(--me)':q==='l'?'linear-gradient(90deg,var(--pipe) 50%,var(--imp) 50%)':`var(--${q})`}${q==='c'?';width:12px;height:12px;border-radius:50%;vertical-align:-1px':''}"></i>${n}`;b.setAttribute('aria-pressed',!!on[q]);b.onclick=()=>{on[q]=!on[q];if(q==='l')tip(on.l?'Daire: yükleme (ihracat) limanı. Sarı kare: boşaltma (ithalat) limanı. Alan hacmi gösterir. Diğer adlar için bir bölgeye yaklaşın.':base);b.setAttribute('aria-pressed',!!on[q]);show()};$('bar').append(b)});
+[['u','Ülkelere göre üretim'],['-'],...Object.entries(R),['-'],['p','Boru hatları'],['c','Boğazlar'],['l','Limanlar']].forEach(([q,n])=>{if(q==='-'){const s=document.createElement('span');s.className='sep';return $('bar').append(s)}
+const b=document.createElement('button');b.dataset.q=q;b.innerHTML=`<i style="background:${q==='u'?'var(--me)':q==='p'?'repeating-linear-gradient(90deg,var(--pipe) 0 5px,transparent 5px 8px)':q==='c'?'var(--me)':q==='l'?'linear-gradient(90deg,var(--pipe) 50%,var(--imp) 50%)':`var(--${q})`}${q==='c'?';width:12px;height:12px;border-radius:50%;vertical-align:-1px':''}"></i>${n}`;b.setAttribute('aria-pressed',!!on[q]);b.onclick=()=>{if(q==='u')return prod.toggle();on[q]=!on[q];if(q==='l')tip(on.l?'Daire: yükleme (ihracat) limanı. Sarı kare: boşaltma (ithalat) limanı. Alan hacmi gösterir. Diğer adlar için bir bölgeye yaklaşın.':base);b.setAttribute('aria-pressed',!!on[q]);show()};$('bar').append(b)});
+const prod=productionLayer('petrol',{land,svg,root,on,show,say,base});
 const size=new ResizeObserver(()=>{const b=$('map').getBoundingClientRect();px=1/Math.min(b.width/W,b.height/H);land.draw(T0);upd()});size.observe($('map'));show();
 fetch('countries.json').then(r=>r.json()).then(t=>{land.set(topojson.feature(t,t.objects.countries).features.filter(d=>d.properties.name!=='Antarctica'));tip(base)}).catch(()=>tip('Ülke sınırları yüklenemedi; sayfayı yenileyin.'));
 }
@@ -266,11 +294,11 @@ $('tp').innerHTML=P.map(p=>`<tr><td>${p[0]}<small>${p[1]}</small></td><td class=
 $('tf').innerHTML=F.map(f=>`<tr><td>${f[1]} → ${f[2]}<small>${f[6]==='l'?'LNG':'Boru hattı'}</small></td><td class="n">${fmt(f[3])}</td></tr>`).join('');
 [['tx','x'],['tm','m']].forEach(([i,t])=>$(i).innerHTML=Q.filter(q=>q[0]===t).sort((a,b)=>b[4]-a[4]).map(q=>`<tr><td>${q[1]}<small>${q[5]}</small></td><td class="n">${fmt(q[4])}</td></tr>`).join(''));
 $('tc').innerHTML=C.map(c=>`<tr><td>${c[0]}</td><td class="n">${fmt(c[3])}</td><td class="n">${c[4]==null?'veri yok':fmt(c[4])}</td></tr>`).join('');
-const base='Beyaz kesikli çizgiler LNG, düz renkli çizgiler boru gazı akışıdır. Değer için bir çizgiye gelin veya dokunun. Kaydırarak gezinin, tekerlekle yakınlaşın.',tip=t=>$('tip').textContent=t;
+const base='Beyaz kesikli çizgiler LNG, düz renkli çizgiler boru gazı akışıdır. Değer için bir çizgiye gelin veya dokunun. Kaydırarak gezinin, tekerlekle yakınlaşın.',say=t=>$('tip').textContent=t,tip=t=>say(on.u&&t===base?'Koyu renk daha büyük üretim payı demektir. Değer için bir ülkeye gelin veya dokunun.':t);
 const W=1400,H=720,svg=d3.select('#map svg').attr('viewBox',`0 0 ${W} ${H}`),root=svg.append('g');
 const pr=d3.geoNaturalEarth1().rotate([-12,0]).fitExtent([[-40,10],[W+40,H-10]],{type:'MultiPoint',coordinates:[[-155,10],[179,10],[10,76],[10,-52]]});
 const land=landLayer(pr,W,H),gf=root.append('g'),gp=root.append('g'),gl=root.append('g'),gc=root.append('g'),gq=root.append('g');
-const line=d3.line().curve(d3.curveCatmullRom.alpha(.5)),w=v=>Math.max(2,v*.17),on={me:1,am:1,ru:1,af:1,eu:1,ap:1,lng:1,boru:1,p:1,c:0,l:0};
+const line=d3.line().curve(d3.curveCatmullRom.alpha(.5)),w=v=>Math.max(2,v*.17),on={me:1,am:1,ru:1,af:1,eu:1,ap:1,lng:1,boru:1,p:1,c:0,l:0,u:0};
 const pts=f=>{const p=f[5].map(c=>pr(c)),o=f[4]*1.05;return p.map((q,i)=>{if(!o||i<3||i>p.length-2)return q;const a=p[i-1],b=p[i+1],x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1;return[q[0]-y/n*o,q[1]+x/n*o]})};
 const ns=s=>s.attr('fill','none').attr('vector-effect','non-scaling-stroke').attr('stroke-linecap','round').attr('stroke-linejoin','round');
 const fg=gf.selectAll('g').data(F).join('g');
@@ -311,8 +339,9 @@ $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFull
 const G=[['Dünya'],['Türkiye ve Orta Doğu',22,62,18,46],['Avrupa',-8,42,33,63],['Doğu Asya',92,146,-4,56],['Avustralya',95,150,-32,8],['Kuzey Amerika',-128,-72,22,60]];
 G.forEach(g=>{const b=document.createElement('button');b.textContent=g[0];b.onclick=()=>{if(!g[1]&&g[1]!==0)return T().call(zoom.transform,d3.zoomIdentity);const a=pr([g[1],g[4]]),c=pr([g[2],g[3]]),q=Math.min(14,W/Math.abs(c[0]-a[0]),H/Math.abs(c[1]-a[1]))*.95;T().call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(q).translate(-(a[0]+c[0])/2,-(a[1]+c[1])/2))};$('go').append(b)});
 const show=()=>{fg.style('display',f=>on[f[0]]&&on[f[6]==='l'?'lng':'boru']?null:'none');gp.style('display',on.p?null:'none');gc.style('display',on.c?null:'none');gq.style('display',on.l?null:'none');fg.select('.b').attr('stroke-opacity',on.l?.3:.7);upd()};
-[...Object.entries(R),['-'],['lng','LNG akışları'],['boru','Boru gazı akışları'],['p','Boru hatları'],['c','Boğazlar'],['l','LNG terminalleri']].forEach(([q,n])=>{if(q==='-'){const s=document.createElement('span');s.className='sep';return $('bar').append(s)}
-const b=document.createElement('button');b.innerHTML=`<i style="background:${q==='p'?'repeating-linear-gradient(90deg,var(--pipe) 0 5px,transparent 5px 8px)':q==='c'?'var(--me)':q==='lng'?'repeating-linear-gradient(90deg,var(--mute) 0 7px,var(--bg) 7px 9px)':q==='boru'?'var(--mute)':q==='l'?'linear-gradient(90deg,var(--pipe) 50%,var(--imp) 50%)':`var(--${q})`}${q==='c'?';width:12px;height:12px;border-radius:50%;vertical-align:-1px':''}"></i>${n}`;b.setAttribute('aria-pressed',!!on[q]);b.onclick=()=>{on[q]=!on[q];if(q==='l')tip(on.l?'Daire: sıvılaştırma (ihracat) terminali. Sarı kare: gazlaştırma (ithalat) terminali. Alan kapasiteyi gösterir. Diğer adlar için bir bölgeye yaklaşın.':base);b.setAttribute('aria-pressed',!!on[q]);show()};$('bar').append(b)});
+[['u','Ülkelere göre üretim'],['-'],...Object.entries(R),['-'],['lng','LNG akışları'],['boru','Boru gazı akışları'],['p','Boru hatları'],['c','Boğazlar'],['l','LNG terminalleri']].forEach(([q,n])=>{if(q==='-'){const s=document.createElement('span');s.className='sep';return $('bar').append(s)}
+const b=document.createElement('button');b.dataset.q=q;b.innerHTML=`<i style="background:${q==='u'?'var(--am)':q==='p'?'repeating-linear-gradient(90deg,var(--pipe) 0 5px,transparent 5px 8px)':q==='c'?'var(--me)':q==='lng'?'repeating-linear-gradient(90deg,var(--mute) 0 7px,var(--bg) 7px 9px)':q==='boru'?'var(--mute)':q==='l'?'linear-gradient(90deg,var(--pipe) 50%,var(--imp) 50%)':`var(--${q})`}${q==='c'?';width:12px;height:12px;border-radius:50%;vertical-align:-1px':''}"></i>${n}`;b.setAttribute('aria-pressed',!!on[q]);b.onclick=()=>{if(q==='u')return prod.toggle();on[q]=!on[q];if(q==='l')tip(on.l?'Daire: sıvılaştırma (ihracat) terminali. Sarı kare: gazlaştırma (ithalat) terminali. Alan kapasiteyi gösterir. Diğer adlar için bir bölgeye yaklaşın.':base);b.setAttribute('aria-pressed',!!on[q]);show()};$('bar').append(b)});
+const prod=productionLayer('dogalgaz',{land,svg,root,on,show,say,base});
 const size=new ResizeObserver(()=>{const b=$('map').getBoundingClientRect();px=1/Math.min(b.width/W,b.height/H);land.draw(T0);upd()});size.observe($('map'));show();
 fetch('countries.json').then(r=>r.json()).then(t=>{land.set(topojson.feature(t,t.objects.countries).features.filter(d=>d.properties.name!=='Antarctica'));tip(base)}).catch(()=>tip('Ülke sınırları yüklenemedi; sayfayı yenileyin.'));
 }
@@ -353,7 +382,7 @@ draw()}).catch(()=>$('tip').textContent='Üretim verisi yüklenemedi; sayfayı y
 }
 </script>
 <script>{
-const maps={petrol,dogalgaz,uretim},names={petrol:'Dünya petrol akış haritası',dogalgaz:'Dünya doğal gaz akış haritası',uretim:'Ülkelere göre petrol ve doğal gaz üretimi'};let now;
+const maps={petrol,dogalgaz},names={petrol:'Dünya petrol akış haritası',dogalgaz:'Dünya doğal gaz akış haritası'};let now;
 const show=k=>{if(k===now)return;now=k;
 document.getElementById('app').replaceChildren(document.getElementById('t-'+k).content.cloneNode(true));
 document.getElementById('ttl').textContent=names[k];
