@@ -41,8 +41,10 @@ header.w{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-co
 .sw{display:inline-flex;border:1px solid var(--ink);border-radius:10px;padding:3px;gap:3px}
 .sw button{border:0;border-radius:7px;font-weight:600;font-size:16px;padding:0 20px;background:none}
 .sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ut .s{width:40%}.ut td.s{vertical-align:middle}.ut td.s span{display:block;height:8px;border-radius:3px;min-width:2px}.ut td.n{padding-left:12px}
+@media(max-width:600px){.ut .s{display:none}.sw button{padding:0 12px}}
 </style>
-<header class="w"><h1 id="ttl">Dünya petrol akış haritası</h1><div class="sw" role="group" aria-label="Yakıt seçimi"><button data-k="petrol" aria-pressed="true">Petrol</button><button data-k="dogalgaz" aria-pressed="false">Doğal gaz</button></div></header>
+<header class="w"><h1 id="ttl">Dünya petrol akış haritası</h1><div class="sw" role="group" aria-label="Görünüm seçimi"><button data-k="petrol" aria-pressed="true">Petrol</button><button data-k="dogalgaz" aria-pressed="false">Doğal gaz</button><button data-k="uretim" aria-pressed="false">Üretim</button></div></header>
 <div id="app"></div>
 <template id="t-petrol">
 <div class="w bar" id="bar"></div>
@@ -71,6 +73,17 @@ header.w{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-co
 <section id="terminaller" style="padding-bottom:28px"><h2>LNG terminalleri</h2><p>Milyon ton/yıl, kapasite. 1 milyon ton LNG yaklaşık 1,36 milyar m³ gazdır. İthalat terminalleri çoğunlukla kapasitesinin altında çalışır.</p><div class="g" style="padding-block:0"><table><thead><tr><th>Sıvılaştırma (ihracat)</th><th class="n">Kapasite</th></tr></thead><tbody id="tx"></tbody></table><table style="align-self:start"><thead><tr><th>Gazlaştırma (ithalat)</th><th class="n">Kapasite</th></tr></thead><tbody id="tm"></tbody></table></div></section>
 <p style="padding-bottom:32px;max-width:none">Kaynaklar: Energy Institute Statistical Review 2026 (akışlar), EIA Kısa Vadeli Enerji Görünümü, Aralık 2026 (boğazlar), Gazprom, The Diplomat, OIES, S&amp;P Global, GRC, Pipeline &amp; Gas Journal, TAP, Wikipedia ve Rigzone (boru hatları), FERC, Seala, GEM tabanlı listeler, GetTransport, Maritime Executive ve trade.gov (terminaller). Deniz rotaları ve boru hattı güzergâhları temsilidir. Hürmüz’ün 2026 verileri sık revize ediliyor.</p>
 </main>
+</template>
+<template id="t-uretim">
+<div class="w bar" id="fuel" role="group" aria-label="Üretim yakıtı"><button data-f="petrol"><i style="background:var(--me)"></i>Petrol üretimi</button><button data-f="dogalgaz"><i style="background:var(--am)"></i>Doğal gaz üretimi</button></div>
+<div id="map"><svg role="img" aria-label="Ülkelerin dünya üretimindeki payını renk koyuluğuyla gösteren harita. Tüm değerler aşağıdaki tabloda yer alır."></svg>
+<div class="zoom"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button><button id="fs">Tam ekran</button></div>
+<div id="tip" aria-live="polite">Veri yükleniyor</div></div>
+<div class="w bar" id="key" style="padding-top:12px"></div>
+<main class="w" style="padding-block:16px 32px"><h2 id="uh">Ülkelere göre üretim, 2025</h2><p id="ud"></p>
+<table class="ut"><thead><tr><th>Ülke</th><th class="s">Dünya payı</th><th class="n">Üretim</th><th class="n">Pay</th></tr></thead><tbody id="tu"></tbody></table>
+<p style="margin-top:12px"><button id="all" hidden></button></p>
+<p style="max-width:none">Kaynak: ABD Enerji Bilgi İdaresi (EIA), International Energy Statistics, 2025 yılı (Aralık 2026 verisi). Petrol: ham petrol ve kondensat; doğal gaz sıvıları ve biyoyakıtlar dahil değil. Doğal gaz: pazarlanabilir kuru gaz. Akış haritaları başka kaynaklara dayandığı için rakamlar birebir örtüşmeyebilir.</p></main>
 </template>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
@@ -304,14 +317,49 @@ const size=new ResizeObserver(()=>{const b=$('map').getBoundingClientRect();px=1
 fetch('countries.json').then(r=>r.json()).then(t=>{land.set(topojson.feature(t,t.objects.countries).features.filter(d=>d.properties.name!=='Antarctica'));tip(base)}).catch(()=>tip('Ülke sınırları yüklenemedi; sayfayı yenileyin.'));
 }
 </script>
+<script>
+let uf='petrol';
+function uretim(){
+const $=i=>document.getElementById(i),steps=[[10,100],[5,80],[2,60],[.5,40],[0,22]],labels=['%10 ve üzeri','%5–10','%2–5','%0,5–2','%0,5’ten az'];
+const U={petrol:{c:'me',u:'milyon varil/gün',d:'Ham petrol ve kondensat'},dogalgaz:{c:'am',u:'milyar m³/yıl',d:'Kuru doğal gaz'}};
+const tr=(v,n)=>v.toLocaleString('tr-TR',{minimumFractionDigits:n,maximumFractionDigits:n}),num=v=>v<.005?'<0,01':tr(v,v<10?2:1),pct=v=>v<.05?'<%0,1':'%'+tr(v,1);
+const mix=p=>`color-mix(in oklab,var(--${U[uf].c}) ${steps.find(s=>p>=s[0])[1]}%,var(--land))`;
+const W=1400,H=720,svg=d3.select('#map svg').attr('viewBox',`0 0 ${W} ${H}`),root=svg.append('g');
+const pr=d3.geoNaturalEarth1().rotate([-12,0]).fitExtent([[10,10],[W-10,H-10]],{type:'Sphere'}),path=d3.geoPath(pr);
+const zoom=d3.zoom().scaleExtent([1,14]).translateExtent([[0,0],[W,H]]).on('zoom',e=>root.attr('transform',e.transform));svg.call(zoom);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,T=()=>still?svg:svg.transition().duration(600);
+$('zi').onclick=()=>T().call(zoom.scaleBy,1.6);$('zo').onclick=()=>T().call(zoom.scaleBy,1/1.6);
+$('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('map').requestFullscreen()}catch{$('tip').textContent='Tam ekran bu görünümde açılamadı.'}};
+let data,shapes,all=false;
+const base='Koyu renk daha büyük pay demektir. Değer için bir ülkeye gelin veya dokunun.';
+function draw(){
+const rows=data[uf],total=rows.reduce((a,r)=>a+r[2],0),x=U[uf],by=new Map(rows.map((r,i)=>[r[1],{r,i,p:r[2]/total*100}]));
+document.querySelectorAll('#fuel button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===uf));
+$('tip').textContent=base;
+shapes.style('fill',f=>by.has(f.id)?mix(by.get(f.id).p):'var(--land)')
+.on('mouseenter click',(e,f)=>{const h=by.get(f.id);$('tip').textContent=h?`${h.r[0]}: ${num(h.r[2])} ${x.u}, dünya üretiminin ${pct(h.p)} kadarı (${h.i+1}. sırada)`:`${f.properties.name}: üretim kaydı yok`}).on('mouseleave',()=>$('tip').textContent=base);
+$('key').innerHTML=steps.map((s,i)=>`<span style="font-size:14px;margin-right:8px"><i style="background:${mix(s[0])};width:14px;height:14px;border-radius:3px;vertical-align:-2px"></i>${labels[i]}</span>`).join('');
+$('uh').textContent=`Ülkelere göre ${uf==='petrol'?'petrol':'doğal gaz'} üretimi, 2025`;
+const top=rows.slice(0,10).reduce((a,r)=>a+r[2],0)/total*100;
+$('ud').textContent=`${x.d}, ${x.u}. Dünya toplamı ${tr(total,uf==='petrol'?1:0)}. İlk 10 ülke üretimin ${pct(top)} kadarını sağlıyor.`;
+$('tu').innerHTML=rows.slice(0,all?rows.length:20).map((r,i)=>{const p=r[2]/total*100;return`<tr><td>${i+1}. ${r[0]}</td><td class="s"><span style="width:${r[2]/rows[0][2]*100}%;background:var(--${x.c})"></span></td><td class="n">${num(r[2])}</td><td class="n">${pct(p)}</td></tr>`}).join('');
+$('all').hidden=false;$('all').textContent=all?'İlk 20 ülkeyi göster':`Tüm ülkeleri göster (${rows.length})`}
+document.querySelectorAll('#fuel button').forEach(b=>b.onclick=()=>{uf=b.dataset.f;if(data)draw()});
+$('all').onclick=()=>{all=!all;draw()};
+const get=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()});
+Promise.all([get('countries.json'),get('production.json')]).then(([t,p])=>{data=p;
+shapes=root.selectAll('path').data(topojson.feature(t,t.objects.countries).features.filter(f=>f.properties.name!=='Antarctica')).join('path').attr('d',path).style('stroke','var(--edge)').attr('stroke-width',.8).attr('vector-effect','non-scaling-stroke');
+draw()}).catch(()=>$('tip').textContent='Üretim verisi yüklenemedi; sayfayı yenileyin.');
+}
+</script>
 <script>{
-const maps={petrol,dogalgaz},names={petrol:'Dünya petrol akış haritası',dogalgaz:'Dünya doğal gaz akış haritası'};let now;
+const maps={petrol,dogalgaz,uretim},names={petrol:'Dünya petrol akış haritası',dogalgaz:'Dünya doğal gaz akış haritası',uretim:'Ülkelere göre petrol ve doğal gaz üretimi'};let now;
 const show=k=>{if(k===now)return;now=k;
 document.getElementById('app').replaceChildren(document.getElementById('t-'+k).content.cloneNode(true));
 document.getElementById('ttl').textContent=names[k];
 document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
 maps[k]()};
-const route=()=>show(location.hash==='#dogalgaz'?'dogalgaz':'petrol');
+const route=()=>{const h=location.hash.slice(1);show(maps[h]?h:'petrol')};
 document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.k;show(b.dataset.k)});
 addEventListener('hashchange',route);route();
 }</script></body></html>
