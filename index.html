@@ -22,7 +22,8 @@ header.w{padding-block:20px 14px}h1{font-size:clamp(26px,3.4vw,38px)}
 .bar i{display:inline-block;width:18px;height:5px;border-radius:3px;margin-right:8px;vertical-align:3px}
 .sep{width:1px;background:var(--rule)}
 #map{position:relative;background:var(--sea);height:min(78vh,860px);overflow:hidden}
-#map svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#map canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#map svg{position:relative;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #map text{font:500 13px Inter,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
 #map .c{font-weight:400;fill:var(--mute)}
 .zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}.zoom button{min-width:44px;padding:0 10px}
@@ -74,6 +75,24 @@ header.w{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-co
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
 <script>
+// Ülke sınırları canvas'a çizilir: yakınlaştırmada binlerce noktalı SVG yollarını yeniden işlemekten çok daha hızlıdır.
+let redrawLand=()=>{};
+function landLayer(pr,W,H){
+const box=document.getElementById('map'),cv=document.createElement('canvas'),c=cv.getContext('2d');box.prepend(cv);
+let shapes=[],t=d3.zoomIdentity;
+const draw=n=>{t=n||t;const w=box.clientWidth,h=box.clientHeight,d=devicePixelRatio||1,cw=Math.round(w*d),ch=Math.round(h*d);
+if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch}
+c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);const s=Math.min(w/W,h/H);c.setTransform(d*s,0,0,d*s,d*(w-W*s)/2,d*(h-H*s)/2);c.translate(t.x,t.y);c.scale(t.k,t.k);
+const css=getComputedStyle(cv);c.fillStyle=css.color;c.strokeStyle=css.outlineColor;c.lineWidth=.8/(s*t.k);c.lineJoin='round';
+// Ülkeler tek tek çizilir ve görünüm dışındakiler atlanır: tek dev yolu çizmekten belirgin biçimde hızlıdır.
+const x0=t.invertX(W/2-w/2/s),x1=t.invertX(W/2+w/2/s),y0=t.invertY(H/2-h/2/s),y1=t.invertY(H/2+h/2/s);
+for(const {p,b} of shapes)if(b[1][0]>=x0&&b[0][0]<=x1&&b[1][1]>=y0&&b[0][1]<=y1){c.fill(p);c.stroke(p)}};
+// Temaya göre çözülmüş renkleri okumak için; canvas üzerinde görünür bir etkileri yok.
+cv.style.color='var(--land)';cv.style.outlineColor='var(--edge)';
+redrawLand=draw;
+return{draw,set:f=>{const path=d3.geoPath(pr);shapes=f.map(d=>({p:new Path2D(path(d)),b:path.bounds(d)}));draw()}}}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>redrawLand());
+new MutationObserver(()=>redrawLand()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 function petrol(){
 const $=i=>document.getElementById(i),fmt=v=>v.toFixed(1).replace('.',',');
 const R={me:'Orta Doğu',am:'Amerika',ru:'Rusya ve Hazar',af:'Afrika'};
@@ -123,7 +142,7 @@ $('tc').innerHTML=C.map(c=>`<tr><td>${c[0]}</td><td class="n">${fmt(c[3])}</td><
 const base='Değer için bir çizgiye gelin veya dokunun. Kaydırarak gezinin, tekerlekle yakınlaşın.',tip=t=>$('tip').textContent=t;
 const W=1400,H=720,svg=d3.select('#map svg').attr('viewBox',`0 0 ${W} ${H}`),root=svg.append('g');
 const pr=d3.geoNaturalEarth1().rotate([-12,0]).fitExtent([[-40,10],[W+40,H-10]],{type:'MultiPoint',coordinates:[[-155,10],[179,10],[10,76],[10,-52]]});
-const land=root.append('g'),gf=root.append('g'),gp=root.append('g'),gl=root.append('g'),gc=root.append('g'),gq=root.append('g');
+const land=landLayer(pr,W,H),gf=root.append('g'),gp=root.append('g'),gl=root.append('g'),gc=root.append('g'),gq=root.append('g');
 const line=d3.line().curve(d3.curveCatmullRom.alpha(.5)),w=v=>Math.max(2,v*2.5),on={me:1,am:1,ru:1,af:1,p:1,c:0,l:0};
 const pts=f=>{const p=f[5].map(c=>pr(c)),o=f[4]*1.05;return p.map((q,i)=>{if(!o||i<3||i>p.length-2)return q;const a=p[i-1],b=p[i+1],x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1;return[q[0]-y/n*o,q[1]+x/n*o]})};
 const ns=s=>s.attr('fill','none').attr('vector-effect','non-scaling-stroke').attr('stroke-linecap','round').attr('stroke-linejoin','round');
@@ -151,13 +170,14 @@ qg.on('mouseenter click',(e,q)=>tip(`${q[1]}, ${q[0]==='x'?'yükleme':'boşaltma
 fg.on('mouseenter click',(e,f)=>{tip(`${f[1]} → ${f[2]}: ${fmt(f[3])} milyon varil/gün (2025)`);fg.select('.b').attr('stroke-opacity',h=>h===f?1:.18)}).on('mouseleave',()=>{fg.select('.b').attr('stroke-opacity',on.l?.3:.7);tip(base)});
 pg.on('mouseenter click',(e,p)=>tip(`${p[0]} boru hattı, kapasite ${fmt(p[2])} milyon varil/gün. ${p[1]}`)).on('mouseleave',()=>tip(base));
 cg.on('mouseenter click',(e,d)=>tip(`${d[0]}: 2025 4. çeyrek ${fmt(d[3])}, 2026 3. çeyrek ${fmt(d[4])} milyon varil/gün`)).on('mouseleave',()=>tip(base));
-let k=1,px=1;
+let k=1,px=1,T0=d3.zoomIdentity,raf=0;
+const frame=()=>{raf=0;root.attr('transform',T0);land.draw(T0);if(T0.k!==k){k=T0.k;upd()}};
 function upd(){cg.select('text').style('display',d=>k/px>.6||d[0]==='Hürmüz'||d[0]==='Malakka'?null:'none').style('font-size',Math.round(13/Math.min(1,Math.max(.45,k/px)))+'px');const s=Math.pow(k,.25),z=px/k;
 fg.select('.b').attr('stroke-width',f=>w(f[3])*s/Math.max(1,px*.8));pg.select('.b').attr('stroke-width',p=>(1.8+p[2]*.55)*s).attr('stroke-dasharray',`${7*s} ${4*s}`);pg.select('.h').attr('stroke-width',p=>(4.5+p[2]*.55)*s);
 root.selectAll('.fix').attr('transform',function(){return`translate(${this._p}) scale(${z*(this.tagName==='text'?1:Math.min(1,Math.max(.45,k/px)))})${this._r!=null?`rotate(${this._r})`:''}`});
 const e=k/px;qg.select('text').style('display',q=>e>1.9||(e>.6&&q[4]>=2)?null:'none');pg.select('text').style('display',p=>e>2.6&&!on.l||!on.l&&(e>.75&&p[2]>=1.4&&p[0]!=='SUMED'&&p[2]!==1.8&&p[2]!==1.6)||(!on.l&&e>.75&&p[0]==='ESPO')?null:'none');
 lt.style('display',d=>(e>.45&&!on.l&&L.indexOf(d)<5)||e>.85&&L.indexOf(d)<9||e>1.8?null:'none')}
-const zoom=d3.zoom().scaleExtent([1,14]).translateExtent([[0,0],[W,H]]).on('zoom',e=>{k=e.transform.k;root.attr('transform',e.transform);upd()});svg.call(zoom);
+const zoom=d3.zoom().scaleExtent([1,14]).translateExtent([[0,0],[W,H]]).on('zoom',e=>{T0=e.transform;if(!raf)raf=requestAnimationFrame(frame)});svg.call(zoom);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,T=()=>still?svg:svg.transition().duration(600);
 $('zi').onclick=()=>T().call(zoom.scaleBy,1.6);$('zo').onclick=()=>T().call(zoom.scaleBy,1/1.6);
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('map').requestFullscreen()}catch{tip('Tam ekran bu görünümde açılamadı.')}};
@@ -166,8 +186,8 @@ G.forEach(g=>{const b=document.createElement('button');b.textContent=g[0];b.oncl
 const show=()=>{fg.style('display',f=>on[f[0]]?null:'none');gp.style('display',on.p?null:'none');gc.style('display',on.c?null:'none');gq.style('display',on.l?null:'none');fg.select('.b').attr('stroke-opacity',on.l?.3:.7);upd()};
 [...Object.entries(R),['-'],['p','Boru hatları'],['c','Boğazlar'],['l','Limanlar']].forEach(([q,n])=>{if(q==='-'){const s=document.createElement('span');s.className='sep';return $('bar').append(s)}
 const b=document.createElement('button');b.innerHTML=`<i style="background:${q==='p'?'repeating-linear-gradient(90deg,var(--pipe) 0 5px,transparent 5px 8px)':q==='c'?'var(--me)':q==='l'?'linear-gradient(90deg,var(--pipe) 50%,var(--imp) 50%)':`var(--${q})`}${q==='c'?';width:12px;height:12px;border-radius:50%;vertical-align:-1px':''}"></i>${n}`;b.setAttribute('aria-pressed',!!on[q]);b.onclick=()=>{on[q]=!on[q];if(q==='l')tip(on.l?'Daire: yükleme (ihracat) limanı. Sarı kare: boşaltma (ithalat) limanı. Alan hacmi gösterir. Diğer adlar için bir bölgeye yaklaşın.':base);b.setAttribute('aria-pressed',!!on[q]);show()};$('bar').append(b)});
-const size=new ResizeObserver(()=>{const b=$('map').getBoundingClientRect();px=1/Math.min(b.width/W,b.height/H);upd()});size.observe($('map'));show();
-fetch('countries.json').then(r=>r.json()).then(t=>{land.selectAll('path').data(topojson.feature(t,t.objects.countries).features.filter(d=>d.properties.name!=='Antarctica')).join('path').attr('d',d3.geoPath(pr)).style('fill','var(--land)').style('stroke','var(--edge)').attr('stroke-width',.8).attr('vector-effect','non-scaling-stroke');tip(base)}).catch(()=>tip('Ülke sınırları yüklenemedi; sayfayı yenileyin.'));
+const size=new ResizeObserver(()=>{const b=$('map').getBoundingClientRect();px=1/Math.min(b.width/W,b.height/H);land.draw(T0);upd()});size.observe($('map'));show();
+fetch('countries.json').then(r=>r.json()).then(t=>{land.set(topojson.feature(t,t.objects.countries).features.filter(d=>d.properties.name!=='Antarctica'));tip(base)}).catch(()=>tip('Ülke sınırları yüklenemedi; sayfayı yenileyin.'));
 }
 </script>
 <script>
@@ -236,7 +256,7 @@ $('tc').innerHTML=C.map(c=>`<tr><td>${c[0]}</td><td class="n">${fmt(c[3])}</td><
 const base='Beyaz kesikli çizgiler LNG, düz renkli çizgiler boru gazı akışıdır. Değer için bir çizgiye gelin veya dokunun. Kaydırarak gezinin, tekerlekle yakınlaşın.',tip=t=>$('tip').textContent=t;
 const W=1400,H=720,svg=d3.select('#map svg').attr('viewBox',`0 0 ${W} ${H}`),root=svg.append('g');
 const pr=d3.geoNaturalEarth1().rotate([-12,0]).fitExtent([[-40,10],[W+40,H-10]],{type:'MultiPoint',coordinates:[[-155,10],[179,10],[10,76],[10,-52]]});
-const land=root.append('g'),gf=root.append('g'),gp=root.append('g'),gl=root.append('g'),gc=root.append('g'),gq=root.append('g');
+const land=landLayer(pr,W,H),gf=root.append('g'),gp=root.append('g'),gl=root.append('g'),gc=root.append('g'),gq=root.append('g');
 const line=d3.line().curve(d3.curveCatmullRom.alpha(.5)),w=v=>Math.max(2,v*.17),on={me:1,am:1,ru:1,af:1,eu:1,ap:1,lng:1,boru:1,p:1,c:0,l:0};
 const pts=f=>{const p=f[5].map(c=>pr(c)),o=f[4]*1.05;return p.map((q,i)=>{if(!o||i<3||i>p.length-2)return q;const a=p[i-1],b=p[i+1],x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1;return[q[0]-y/n*o,q[1]+x/n*o]})};
 const ns=s=>s.attr('fill','none').attr('vector-effect','non-scaling-stroke').attr('stroke-linecap','round').attr('stroke-linejoin','round');
@@ -264,13 +284,14 @@ qg.on('mouseenter click',(e,q)=>tip(`${q[1]}, ${q[0]==='x'?'sıvılaştırma':'g
 fg.on('mouseenter click',(e,f)=>{tip(`${f[1]} → ${f[2]}: ${fmt(f[3])} milyar m³, ${f[6]==='l'?'LNG':'boru hattı'} (2025)`);fg.select('.b').attr('stroke-opacity',h=>h===f?1:.18)}).on('mouseleave',()=>{fg.select('.b').attr('stroke-opacity',on.l?.3:.7);tip(base)});
 pg.on('mouseenter click',(e,p)=>tip(`${p[0]} boru hattı, ${fmt(p[2])} milyar m³/yıl. ${p[1]}`)).on('mouseleave',()=>tip(base));
 cg.on('mouseenter click',(e,d)=>tip(`${d[0]}: 2025 4. çeyrek ${fmt(d[3])}, 2026 3. çeyrek ${d[4]==null?'veri yok':fmt(d[4])} milyar m³/yıl LNG`)).on('mouseleave',()=>tip(base));
-let k=1,px=1;
+let k=1,px=1,T0=d3.zoomIdentity,raf=0;
+const frame=()=>{raf=0;root.attr('transform',T0);land.draw(T0);if(T0.k!==k){k=T0.k;upd()}};
 function upd(){cg.select('text').style('display',d=>k/px>.6||d[0]==='Hürmüz'||d[0]==='Malakka'?null:'none').style('font-size',Math.round(13/Math.min(1,Math.max(.45,k/px)))+'px');const s=Math.pow(k,.25),z=px/k;
 fg.select('.b').attr('stroke-width',f=>w(f[3])*s/Math.max(1,px*.8));pg.select('.b').attr('stroke-width',p=>(1.8+p[2]*.07)*s).attr('stroke-dasharray',`${7*s} ${4*s}`);pg.select('.h').attr('stroke-width',p=>(4.5+p[2]*.07)*s);
 root.selectAll('.fix').attr('transform',function(){return`translate(${this._p}) scale(${z*(this.tagName==='text'?1:Math.min(1,Math.max(.45,k/px)))})${this._r!=null?`rotate(${this._r})`:''}`});
 const e=k/px;qg.select('text').style('display',q=>e>1.9||(e>.6&&q[4]>=29)?null:'none');pg.select('text').style('display',p=>!on.l&&(e>2.6||e>.75&&p[2]>=38&&!p[5])?null:'none');
 lt.style('display',d=>(e>.45&&!on.l&&L.indexOf(d)<5)||e>.85&&L.indexOf(d)<9||e>1.8?null:'none')}
-const zoom=d3.zoom().scaleExtent([1,14]).translateExtent([[0,0],[W,H]]).on('zoom',e=>{k=e.transform.k;root.attr('transform',e.transform);upd()});svg.call(zoom);
+const zoom=d3.zoom().scaleExtent([1,14]).translateExtent([[0,0],[W,H]]).on('zoom',e=>{T0=e.transform;if(!raf)raf=requestAnimationFrame(frame)});svg.call(zoom);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches,T=()=>still?svg:svg.transition().duration(600);
 $('zi').onclick=()=>T().call(zoom.scaleBy,1.6);$('zo').onclick=()=>T().call(zoom.scaleBy,1/1.6);
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('map').requestFullscreen()}catch{tip('Tam ekran bu görünümde açılamadı.')}};
@@ -279,8 +300,8 @@ G.forEach(g=>{const b=document.createElement('button');b.textContent=g[0];b.oncl
 const show=()=>{fg.style('display',f=>on[f[0]]&&on[f[6]==='l'?'lng':'boru']?null:'none');gp.style('display',on.p?null:'none');gc.style('display',on.c?null:'none');gq.style('display',on.l?null:'none');fg.select('.b').attr('stroke-opacity',on.l?.3:.7);upd()};
 [...Object.entries(R),['-'],['lng','LNG akışları'],['boru','Boru gazı akışları'],['p','Boru hatları'],['c','Boğazlar'],['l','LNG terminalleri']].forEach(([q,n])=>{if(q==='-'){const s=document.createElement('span');s.className='sep';return $('bar').append(s)}
 const b=document.createElement('button');b.innerHTML=`<i style="background:${q==='p'?'repeating-linear-gradient(90deg,var(--pipe) 0 5px,transparent 5px 8px)':q==='c'?'var(--me)':q==='lng'?'repeating-linear-gradient(90deg,var(--mute) 0 7px,var(--bg) 7px 9px)':q==='boru'?'var(--mute)':q==='l'?'linear-gradient(90deg,var(--pipe) 50%,var(--imp) 50%)':`var(--${q})`}${q==='c'?';width:12px;height:12px;border-radius:50%;vertical-align:-1px':''}"></i>${n}`;b.setAttribute('aria-pressed',!!on[q]);b.onclick=()=>{on[q]=!on[q];if(q==='l')tip(on.l?'Daire: sıvılaştırma (ihracat) terminali. Sarı kare: gazlaştırma (ithalat) terminali. Alan kapasiteyi gösterir. Diğer adlar için bir bölgeye yaklaşın.':base);b.setAttribute('aria-pressed',!!on[q]);show()};$('bar').append(b)});
-const size=new ResizeObserver(()=>{const b=$('map').getBoundingClientRect();px=1/Math.min(b.width/W,b.height/H);upd()});size.observe($('map'));show();
-fetch('countries.json').then(r=>r.json()).then(t=>{land.selectAll('path').data(topojson.feature(t,t.objects.countries).features.filter(d=>d.properties.name!=='Antarctica')).join('path').attr('d',d3.geoPath(pr)).style('fill','var(--land)').style('stroke','var(--edge)').attr('stroke-width',.8).attr('vector-effect','non-scaling-stroke');tip(base)}).catch(()=>tip('Ülke sınırları yüklenemedi; sayfayı yenileyin.'));
+const size=new ResizeObserver(()=>{const b=$('map').getBoundingClientRect();px=1/Math.min(b.width/W,b.height/H);land.draw(T0);upd()});size.observe($('map'));show();
+fetch('countries.json').then(r=>r.json()).then(t=>{land.set(topojson.feature(t,t.objects.countries).features.filter(d=>d.properties.name!=='Antarctica'));tip(base)}).catch(()=>tip('Ülke sınırları yüklenemedi; sayfayı yenileyin.'));
 }
 </script>
 <script>{
