@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Dünya petrol ve doğal gaz akış haritası</title>
+<meta name="claude:search" content="Dünya petrol ve doğal gaz ticaretini gösteren büyük, yakınlaştırılabilir harita. Üstteki düğmeyle petrol ve doğal gaz arasında geçilir; akışlar, boru hatları, boğazlar, limanlar ve LNG terminalleri açılıp kapatılır. World oil and natural gas flow map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1f1c);--sea:light-dark(#d9ebe8,#0f2b28);--land:light-dark(#fbfaf6,#28443f);--edge:light-dark(#b9cbc6,#0f2b28);--ink:light-dark(#0d2a26,#eef6f3);--mute:light-dark(#4d6661,#a9c2bc);--rule:light-dark(#cfdcd9,#2c4a45);--pipe:light-dark(#0d2a26,#fff);--me:light-dark(#e2561b,#ff8a50);--am:light-dark(#1f6fd0,#64adff);--ru:light-dark(#6a4ce2,#b0a2ff);--af:light-dark(#008a6e,#2fd6b0);--eu:light-dark(#d1367a,#ff86b6);--ap:light-dark(#7a7a00,#d3d14a);--off:light-dark(#b3261e,#ff8a80);--imp:light-dark(#f2b705,#ffd34d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+.w{max-width:1240px;margin:auto;padding:0 16px}
+button{font:500 14px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--am);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header.w{padding-block:20px 14px}h1{font-size:clamp(26px,3.4vw,38px)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px}
+.bar button[aria-pressed=false]{color:var(--mute);border-style:dashed}
+.bar button[aria-pressed=true]{border-color:var(--ink)}
+.bar i{display:inline-block;width:18px;height:5px;border-radius:3px;margin-right:8px;vertical-align:3px}
+.sep{width:1px;background:var(--rule)}
+#map{position:relative;background:var(--sea);height:min(78vh,860px);overflow:hidden}
+#map svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#map text{font:500 13px Inter,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+#map .c{font-weight:400;fill:var(--mute)}
+.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}.zoom button{min-width:44px;padding:0 10px}
+#tip{position:absolute;left:12px;bottom:12px;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;font-size:14px;max-width:min(440px,calc(100% - 24px))}
+.mv{animation:mv 1.8s linear infinite}@keyframes mv{to{stroke-dashoffset:-18}}
+@media(max-width:600px){#map{height:58vh}.sep{display:none}}
+</style>
+<style>
+.w .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;padding-block:28px}
+h2{font-size:22px;margin-bottom:4px}p{margin:0 0 10px;color:var(--mute);font-size:14px;max-width:70ch}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 8px 7px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:0}td small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:860px){.g{grid-template-columns:minmax(0,1fr)}}
+</style><style>
+header.w{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.sw{display:inline-flex;border:1px solid var(--ink);border-radius:10px;padding:3px;gap:3px}
+.sw button{border:0;border-radius:7px;font-weight:600;font-size:16px;padding:0 20px;background:none}
+.sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="w"><h1 id="ttl">Dünya petrol akış haritası</h1><div class="sw" role="group" aria-label="Yakıt seçimi"><button data-k="petrol" aria-pressed="true">Petrol</button><button data-k="dogalgaz" aria-pressed="false">Doğal gaz</button></div></header>
+<div id="app"></div>
+<template id="t-petrol">
+<div class="w bar" id="bar"></div>
+<div id="map"><svg role="img" aria-label="Dünya haritası üzerinde ham petrol akışları, ana boru hatları, boğazlar ve limanlar. Tüm değerler aşağıdaki tablolarda yer alır."></svg>
+<div class="zoom"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button><button id="fs">Tam ekran</button></div>
+<div id="tip" aria-live="polite">Harita yükleniyor</div></div>
+<div class="w bar" id="go" style="padding-top:12px"></div>
+<main class="w">
+<div class="g"><section><h2>Boru hatları</h2><p>Milyon varil/gün, nominal veya azami kapasite. Fiili akış daha düşük olabilir.</p><table><thead><tr><th>Hat</th><th class="n">Kapasite</th></tr></thead><tbody id="tp"></tbody></table></section>
+<section><h2>Ticaret akışları, 2025</h2><p>Milyon varil/gün, ham petrol. Deniz ve boru hattı toplamı; 0,5’in altındaki akışlar yok.</p><table><thead><tr><th>Akış</th><th class="n">Hacim</th></tr></thead><tbody id="tf"></tbody></table></section></div>
+<section style="padding-bottom:28px"><h2>Boğazlar</h2><p>Milyon varil/gün, ham petrol ve ürünler. Aynı varil birden çok boğazdan geçebilir; değerler toplanmaz.</p><table><thead><tr><th>Geçiş</th><th class="n">2025 4. çeyrek</th><th class="n">2026 3. çeyrek</th></tr></thead><tbody id="tc"></tbody></table></section>
+<section id="limanlar" style="padding-bottom:28px"><h2>Limanlar</h2><p>Milyon varil/gün, ağırlıkla ham petrol. Dönemler farklı olduğu için limanlar arasında birebir sıralama yapılmamalı.</p><div class="g" style="padding-block:0"><table><thead><tr><th>Yükleme (ihracat)</th><th class="n">Hacim</th></tr></thead><tbody id="tx"></tbody></table><table style="align-self:start"><thead><tr><th>Boşaltma (ithalat)</th><th class="n">Hacim</th></tr></thead><tbody id="tm"></tbody></table></div></section>
+<p style="padding-bottom:32px;max-width:none">Kaynaklar: Energy Institute Statistical Review 2026 (akışlar; 1 ton = 7,33 varil ile çevrildi), EIA Kısa Vadeli Enerji Görünümü, Aralık 2026 (boğazlar), CER, Kpler, S&amp;P Global, Al Jazeera, KazMunayGas, Interfax, Neftegaz.ru ve GEM (boru hatları); Al Jazeera, SOMO, RBN Energy, Kpler, S&amp;P Global, BOTAŞ, NUPRC, Banchero Costa ve Port of Rotterdam (limanlar). SUMED kapasitesi bu çalışmada ayrıca doğrulanmadı. Deniz rotaları ve boru hattı güzergâhları temsilidir. Hürmüz’ün 2026 verileri sık revize ediliyor.</p>
+</main>
+</template>
+<template id="t-dogalgaz">
+<div class="w bar" id="bar"></div>
+<div id="map"><svg role="img" aria-label="Dünya haritası üzerinde LNG ve boru gazı akışları, ana boru hatları, boğazlar ve LNG terminalleri. Tüm değerler aşağıdaki tablolarda yer alır."></svg>
+<div class="zoom"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button><button id="fs">Tam ekran</button></div>
+<div id="tip" aria-live="polite">Harita yükleniyor</div></div>
+<div class="w bar" id="go" style="padding-top:12px"></div>
+<main class="w">
+<div class="g"><section><h2>Boru hatları</h2><p>Milyar m³/yıl, yıllık kapasite. Fiili akış farklı olabilir.</p><table><thead><tr><th>Hat</th><th class="n">Kapasite</th></tr></thead><tbody id="tp"></tbody></table></section>
+<section><h2>Ticaret akışları, 2025</h2><p>Milyar m³/yıl. 9’un altındaki akışlar yok.</p><table><thead><tr><th>Akış</th><th class="n">Hacim</th></tr></thead><tbody id="tf"></tbody></table></section></div>
+<section style="padding-bottom:28px"><h2>Boğazlardan LNG geçişi</h2><p>Milyar m³/yıl hızına çevrildi (1 milyar fit³/gün = 10,3). Aynı kargo birden çok boğazdan geçebilir; değerler toplanmaz.</p><table><thead><tr><th>Geçiş</th><th class="n">2025 4. çeyrek</th><th class="n">2026 3. çeyrek</th></tr></thead><tbody id="tc"></tbody></table></section>
+<section id="terminaller" style="padding-bottom:28px"><h2>LNG terminalleri</h2><p>Milyon ton/yıl, kapasite. 1 milyon ton LNG yaklaşık 1,36 milyar m³ gazdır. İthalat terminalleri çoğunlukla kapasitesinin altında çalışır.</p><div class="g" style="padding-block:0"><table><thead><tr><th>Sıvılaştırma (ihracat)</th><th class="n">Kapasite</th></tr></thead><tbody id="tx"></tbody></table><table style="align-self:start"><thead><tr><th>Gazlaştırma (ithalat)</th><th class="n">Kapasite</th></tr></thead><tbody id="tm"></tbody></table></div></section>
+<p style="padding-bottom:32px;max-width:none">Kaynaklar: Energy Institute Statistical Review 2026 (akışlar), EIA Kısa Vadeli Enerji Görünümü, Aralık 2026 (boğazlar), Gazprom, The Diplomat, OIES, S&amp;P Global, GRC, Pipeline &amp; Gas Journal, TAP, Wikipedia ve Rigzone (boru hatları), FERC, Seala, GEM tabanlı listeler, GetTransport, Maritime Executive ve trade.gov (terminaller). Deniz rotaları ve boru hattı güzergâhları temsilidir. Hürmüz’ün 2026 verileri sık revize ediliyor.</p>
+</main>
+</template>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+function petrol(){
+const $=i=>document.getElementById(i),fmt=v=>v.toFixed(1).replace('.',',');
+const R={me:'Orta Doğu',am:'Amerika',ru:'Rusya ve Hazar',af:'Afrika'};
+const gulf=[[50.5,27.5],[54,26],[56.6,26.4],[59.5,24]],asia=[[64,18],[74,8],[81,4.8],[94,6.2],[99.5,3.6],[104,1.2]],red=[[52,12.8],[43.4,12.4],[38,20],[33.5,28],[32.4,31.5]],cape=[[18,-37],[42,-33]],cn=[[110,6],[114.5,17],[120,24],[122.5,30.5]],ko=[[111,7],[118,18],[123.5,25],[126,33.5]];
+const F=[
+['me','Orta Doğu','Çin',6.6,0,[...gulf,...asia,[109,7],...cn.slice(1)]],
+['me','Orta Doğu','Güney Kore, Singapur ve diğer Asya',5.1,-9,[...gulf,...asia,...ko]],
+['me','Orta Doğu','Hindistan',2.5,3,[[50.5,27.5],[54,26],[56.6,26.4],[60,24.3],[65,22.5],[69.5,22.3]]],
+['me','Orta Doğu','Japonya',2.2,-16,[...gulf,...asia,[112,7],[120,18],[128,26],[137,34]]],
+['me','Orta Doğu','Avrupa',1.3,0,[...gulf,[59,18],...red,[24,34.5],[17,36.3],[11.5,38.5],[9,44]]],
+['am','Kanada','ABD',3.9,0,[[-116,57],[-108,46],[-95,38]]],
+['am','ABD','Avrupa',1.8,0,[[-94,29],[-86,25.5],[-80,25],[-76,31],[-50,42],[-20,48.5],[-5,49.3],[3.5,52]]],
+['am','ABD','Güney Kore, Singapur ve diğer Asya',1,3,[[-94,29],[-86,25],[-79,23],[-58,14],[-33,-6],[-10,-26],...cape,[72,-12],[92,4],[99.5,3.6],[104,1.2],...ko]],
+['am','Orta ve Güney Amerika','Çin',1.4,-3,[[-41,-23.5],[-20,-33],...cape,[80,-16],[104.5,-7],[107,-3],...cn]],
+['am','Orta ve Güney Amerika','ABD',1,0,[[-57,8],[-66,15],[-80,20],[-86,23.5],[-94,29]]],
+['am','Orta ve Güney Amerika','Avrupa',.8,0,[[-41,-23.5],[-32,-6],[-24,15],[-16,38],[-7,48],[3.5,52]]],
+['ru','Rusya','Çin',2,0,[[133.1,42.8],[130.5,37],[124,34],[122.5,30.5]]],
+['ru','Rusya','Hindistan',1.7,4,[[29,60],[20,57],[11.3,56.5],[8,58],[3,54],[-1,50.3],[-7,48],[-11,40],[-6,35.9],[4,37.6],[11,37.8],[20,35],[32.4,31.5],[33.5,28],[38,20],[43.4,12.4],[52,12.8],[62,15.5],[72,19]]],
+['ru','Hazar ülkeleri','Avrupa',1.6,0,[[37.7,44.5],[31,42],[29.1,41.2],[26,39.5],[23.5,35.6],[17,37],[12,40],[9,44]]],
+['ru','Rusya','Avrupa',.6,0,[[48,56.5],[33,55.5],[19,53.5]]],
+['af','Kuzey Afrika','Avrupa',1.4,0,[[17,31],[14,36],[11.8,40],[9,44]]],
+['af','Batı Afrika','Avrupa',1,0,[[5,4],[-8,2.5],[-19,12],[-18,28],[-12,42],[-6,48.5],[3.5,52]]],
+['af','Batı Afrika','Çin',1,0,[[5,4],[7,-18],...cape,[80,-16],[104.5,-7],[107,-3],...cn]]].sort((a,b)=>b[3]-a[3]);
+const P=[
+['Doğu–Batı','Suudi Arabistan: Abkayk → Yanbu. Hürmüz’ü baypas eder. Ekim 2026’da 5,8 pompalıyordu.',7,[[[49.7,25.9],[46,24.6],[42,24.3],[38.1,24]]],[43,21.6]],
+['Enbridge Mainline','Kanada → ABD Ortabatısı. 2025’te ortalama 3,1 taşıdı.',3.2,[[[-113.5,53.5],[-106.6,51.9],[-104.6,50.4],[-97.5,49],[-92.1,46.7],[-87.5,41.6]]],[-71,48.5]],
+['SUMED','Mısır: Ayn Suhna → Akdeniz. Süveyş’e alternatif.',2.5,[[[32.3,29.6],[31,29.7],[29,31]]],[28,29]],
+['Habşan–Füceyre','BAE → Umman Körfezi. Hürmüz’ü baypas eder. İkinci hat yapım aşamasında.',1.8,[[[53.6,23.8],[55,24.2],[56.35,25.15]]],[56.5,22.8]],
+['CPC','Kazakistan (Tengiz) → Novorossiysk.',1.6,[[[53.3,46],[51.9,47],[48,46.3],[45,45.8],[41,45.4],[37.7,44.7]]],[46,47.6]],
+['ESPO','Tayşet → Kozmino. Skovorodino’dan sonra 1,0.',1.6,[[[98,55.9],[108,57.5],[114,59],[120,58.5],[124,54],[127.5,50.5],[135,48.4],[133.1,42.8]]],[112,60.5]],
+['Kerkük–Ceyhan','Irak → Akdeniz. Teorik kapasite; fiilen çok altında.',1.6,[[[44.4,35.5],[42.7,37],[39.5,37.2],[35.9,36.9]]],[41.5,35]],
+['Drujba','Rusya → Almanya ve Macaristan kolları.',1.4,[[[52.3,54.9],[50,53.2],[43,52.9],[36,53],[29.2,52.05],[23.7,52.2],[19.7,52.5],[14.3,53.1]],[[29.2,52.05],[24,50.2],[22.3,48.6],[19,47.5]]],[44,49.3]],
+['Bakü–Tiflis–Ceyhan','Hazar → Akdeniz.',1.2,[[[49.5,40.2],[46.5,41.2],[44.8,41.6],[42.5,41.2],[40,39.7],[37.5,38.2],[35.9,36.9]]],[46.3,39.6]],
+['Trans Mountain','Alberta → Pasifik kıyısı.',.9,[[[-113.5,53.5],[-118,52.8],[-120.3,50.7],[-122.9,49.3]]],[-125,52]],
+['Skovorodino–Daçing','ESPO’nun Çin kolu.',.7,[[[124,54],[124.2,50.5],[125,46.6]]],[120,49.5]],
+['Keystone','Alberta → Teksas kıyısı.',.6,[[[-111.3,52.7],[-107,50.3],[-98.5,49.8],[-97.5,46],[-97.2,41],[-96.8,36],[-95,29.9]]],[-101,35]],
+['Atasu–Alaşankou','Kazakistan → Çin.',.4,[[[71.6,48.7],[77,46.9],[82.5,45.2]]],[77,45.4]]];
+const C=[['Malakka',101,3,25,19.4],['Hürmüz',56.6,26.4,21.6,9.1],['Ümit Burnu',19,-36,10,8.7],['Süveyş + SUMED',32.4,30.5,5.9,7.1],['Babülmendep',43.4,12.5,5.4,6.3],['Danimarka',11.3,56.5,5,4.5],['Çanakkale + İstanbul',28,40.6,3.7,3.4],['Panama',-79.7,9,2.8,3]];
+const Q=[
+['x','Ras Tanura',50.16,26.64,5.4,'2025',-12,4,'end'],['x','Basra',48.8,29.68,3,'2025',10,-8,'start'],['x','Corpus Christi',-97.2,27.8,2.3,'2025',-10,14,'end'],['x','Novorossiysk ve CPC',37.8,44.68,2,'CPC 2024, Novorossiysk 2023',12,14,'start'],['x','Harg Adası',50.32,29.23,1.6,'2025',12,6,'start'],['x','Mina el-Ahmedi',48.17,29.06,1.5,'2025, Kuveyt ihracatından türetildi',-11,6,'end'],['x','Houston',-94.9,29.5,1.2,'2025',10,-6,'start'],['x','Füceyre',56.38,25.19,1.1,'savaş öncesi; Nisan 2026’da 1,8',12,12,'start'],['x','Kozmino',133.05,42.73,.9,'2023',10,-6,'start'],['x','Primorsk',28.7,60.35,.9,'Ocak–Eylül 2025',10,-4,'start'],['x','Yanbu',38.06,24.05,.8,'2025; Haziran 2026 başında 5’in üzerinde',-10,14,'end'],['x','Angra dos Reis',-44.25,-23.05,.6,'Ocak–Eylül 2025',-10,14,'end'],['x','Açu',-41,-21.85,.6,'Ocak–Eylül 2025',10,0,'start'],['x','Ust-Luga',28.4,59.68,.7,'2023',10,12,'start'],['x','Ceyhan',35.9,36.87,.6,'Ocak–Ekim 2025, yalnızca BTC petrolü',-9,14,'end'],['x','Bonny',7.15,4.42,.3,'Haziran 2026',8,12,'start'],['x','Forcados',5.35,5.35,.3,'Haziran 2026',-8,4,'end'],
+['m','Ningbo–Zhoushan',122.1,29.95,2.1,'2025; Beilun dahil',13,8,'start'],['m','Rotterdam',4.05,51.95,2,'2025',-12,-8,'end'],['m','Çingdao ve Dongjiakou',120.2,35.8,1.5,'2025',12,-6,'start'],['m','Jamnagar',69.85,22.5,1.3,'Ocak–Haziran 2026',12,14,'start'],['m','Ulsan ve Onsan',129.4,35.45,1.3,'Ocak–Ekim 2023',12,6,'start'],['m','Vadinar',69.65,22.75,1,'Ocak–Haziran 2026',-11,-6,'end'],['m','Lanshan (Rizhao)',119.35,35.1,1,'2025',-11,12,'end'],['m','Singapur',103.75,1.25,.9,'2025, ülke ithalatı',-11,14,'end'],['m','Yeosu',127.75,34.8,.8,'Ocak–Ekim 2023',2,20,'middle'],['m','Paradip',86.65,20.25,.7,'Ocak–Haziran 2026',10,12,'start'],['m','Dalian',121.7,38.95,.7,'2025',10,-6,'start']];
+const L=[['ABD',-103,38],['Kanada',-100,61],['Brezilya',-52,-10],['Avrupa',9,48.5],['Rusya',85,62],['Hindistan',79,23],['Çin',104,35],['Japonya',143,40],['Batı Afrika',7,9],['Türkiye',33,39],['Avustralya',134,-25],['Kazakistan',68,49],['İran',54,32.5],['Suudi Arabistan',47,19.5]];
+$('tp').innerHTML=P.map(p=>`<tr><td>${p[0]}<small>${p[1]}</small></td><td class="n">${fmt(p[2])}</td></tr>`).join('');
+$('tf').innerHTML=F.map(f=>`<tr><td>${f[1]} → ${f[2]}</td><td class="n">${fmt(f[3])}</td></tr>`).join('');
+[['tx','x'],['tm','m']].forEach(([i,t])=>$(i).innerHTML=Q.filter(q=>q[0]===t).sort((a,b)=>b[4]-a[4]).map(q=>`<tr><td>${q[1]}<small>${q[5]}</small></td><td class="n">${fmt(q[4])}</td></tr>`).join(''));
+$('tc').innerHTML=C.map(c=>`<tr><td>${c[0]}</td><td class="n">${fmt(c[3])}</td><td class="n">${fmt(c[4])}</td></tr>`).join('');
+const base='Değer için bir çizgiye gelin veya dokunun. Kaydırarak gezinin, tekerlekle yakınlaşın.',tip=t=>$('tip').textContent=t;
+const W=1400,H=720,svg=d3.select('#map svg').attr('viewBox',`0 0 ${W} ${H}`),root=svg.append('g');
+const pr=d3.geoNaturalEarth1().rotate([-12,0]).fitExtent([[-40,10],[W+40,H-10]],{type:'MultiPoint',coordinates:[[-155,10],[179,10],[10,76],[10,-52]]});
+const land=root.append('g'),gf=root.append('g'),gp=root.append('g'),gl=root.append('g'),gc=root.append('g'),gq=root.append('g');
+const line=d3.line().curve(d3.curveCatmullRom.alpha(.5)),w=v=>Math.max(2,v*2.5),on={me:1,am:1,ru:1,af:1,p:1,c:0,l:0};
+const pts=f=>{const p=f[5].map(c=>pr(c)),o=f[4]*1.05;return p.map((q,i)=>{if(!o||i<3||i>p.length-2)return q;const a=p[i-1],b=p[i+1],x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1;return[q[0]-y/n*o,q[1]+x/n*o]})};
+const ns=s=>s.attr('fill','none').attr('vector-effect','non-scaling-stroke').attr('stroke-linecap','round').attr('stroke-linejoin','round');
+const fg=gf.selectAll('g').data(F).join('g');
+ns(fg.append('path').attr('class','b')).attr('d',f=>line(pts(f))).style('stroke',f=>`var(--${f[0]})`).attr('stroke-opacity',.7);
+ns(fg.append('path').attr('class','mv')).attr('d',f=>line(pts(f))).attr('stroke','#fff').attr('stroke-opacity',.85).attr('stroke-width',1.3).attr('stroke-dasharray','4 14');
+fg.append('path').attr('class','fix').attr('d','M-6 -7L9 0L-6 7z').style('fill',f=>`var(--${f[0]})`).each(function(f){const p=pts(f),a=p.at(-2),b=p.at(-1);this._p=b;this._r=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI});
+ns(fg.append('path')).attr('d',f=>line(pts(f))).attr('stroke','transparent').attr('stroke-width',18);
+const pd=p=>p[3].map(s=>line(s.map(c=>pr(c)))).join('');
+const pg=gp.selectAll('g').data(P).join('g');
+ns(pg.append('path').attr('class','h')).attr('d',pd).style('stroke','var(--land)');
+ns(pg.append('path').attr('class','b')).attr('d',pd).style('stroke','var(--pipe)').attr('stroke-linecap','butt');
+ns(pg.append('path')).attr('d',pd).attr('stroke','transparent').attr('stroke-width',18);
+pg.append('text').attr('class','fix').attr('text-anchor','middle').text(p=>`${p[0]} ${fmt(p[2])}`).each(function(p){this._p=pr(p[4])});
+const lt=gl.selectAll('text').data(L).join('text').attr('class','fix c').attr('text-anchor','middle').text(d=>d[0]).each(function(d){this._p=pr([d[1],d[2]])});
+const r=v=>Math.sqrt(v)*6,cg=gc.selectAll('g').data(C).join('g').attr('class','fix').each(function(d){this._p=pr([d[1],d[2]])});
+cg.append('circle').attr('r',d=>r(d[4])).style('fill','var(--me)').attr('fill-opacity',.6);
+cg.append('circle').attr('r',d=>r(d[3])).attr('fill','none').style('stroke','var(--ink)').attr('stroke-width',2).attr('stroke-dasharray','4 3');
+cg.append('text').attr('text-anchor','middle').attr('y',d=>r(Math.max(d[3],d[4]))+15).text(d=>`${d[0]} ${fmt(d[3])} → ${fmt(d[4])}`);
+const rq=v=>Math.sqrt(v)*5.5,qg=gq.selectAll('g').data([...Q].sort((a,b)=>b[4]-a[4])).join('g').attr('class','fix').each(function(q){this._p=pr([q[2],q[3]])});
+qg.append('path').attr('d',q=>{const a=rq(q[4]);return q[0]==='x'?`M${-a} 0a${a} ${a} 0 1 0 ${2*a} 0a${a} ${a} 0 1 0 ${-2*a} 0z`:`M${-a*.9} ${-a*.9}h${a*1.8}v${a*1.8}h${-a*1.8}z`}).style('fill',q=>q[0]==='x'?'var(--pipe)':'var(--imp)').style('stroke',q=>q[0]==='x'?'var(--bg)':'#0d2a26').attr('stroke-width',1.5);
+qg.append('circle').attr('r',14).attr('fill','transparent');
+qg.append('text').attr('x',q=>q[6]).attr('y',q=>q[7]).attr('text-anchor',q=>q[8]).text(q=>`${q[1]} ${fmt(q[4])}`);
+qg.on('mouseenter click',(e,q)=>tip(`${q[1]}, ${q[0]==='x'?'yükleme':'boşaltma'}: ${fmt(q[4])} milyon varil/gün (${q[5]})`)).on('mouseleave',()=>tip(base));
+fg.on('mouseenter click',(e,f)=>{tip(`${f[1]} → ${f[2]}: ${fmt(f[3])} milyon varil/gün (2025)`);fg.select('.b').attr('stroke-opacity',h=>h===f?1:.18)}).on('mouseleave',()=>{fg.select('.b').attr('stroke-opacity',on.l?.3:.7);tip(base)});
+pg.on('mouseenter click',(e,p)=>tip(`${p[0]} boru hattı, kapasite ${fmt(p[2])} milyon varil/gün. ${p[1]}`)).on('mouseleave',()=>tip(base));
+cg.on('mouseenter click',(e,d)=>tip(`${d[0]}: 2025 4. çeyrek ${fmt(d[3])}, 2026 3. çeyrek ${fmt(d[4])} milyon varil/gün`)).on('mouseleave',()=>tip(base));
+let k=1,px=1;
+function upd(){cg.select('text').style('display',d=>k/px>.6||d[0]==='Hürmüz'||d[0]==='Malakka'?null:'none').style('font-size',Math.round(13/Math.min(1,Math.max(.45,k/px)))+'px');const s=Math.pow(k,.25),z=px/k;
+fg.select('.b').attr('stroke-width',f=>w(f[3])*s/Math.max(1,px*.8));pg.select('.b').attr('stroke-width',p=>(1.8+p[2]*.55)*s).attr('stroke-dasharray',`${7*s} ${4*s}`);pg.select('.h').attr('stroke-width',p=>(4.5+p[2]*.55)*s);
+root.selectAll('.fix').attr('transform',function(){return`translate(${this._p}) scale(${z*(this.tagName==='text'?1:Math.min(1,Math.max(.45,k/px)))})${this._r!=null?`rotate(${this._r})`:''}`});
+const e=k/px;qg.select('text').style('display',q=>e>1.9||(e>.6&&q[4]>=2)?null:'none');pg.select('text').style('display',p=>e>2.6&&!on.l||!on.l&&(e>.75&&p[2]>=1.4&&p[0]!=='SUMED'&&p[2]!==1.8&&p[2]!==1.6)||(!on.l&&e>.75&&p[0]==='ESPO')?null:'none');
+lt.style('display',d=>(e>.45&&!on.l&&L.indexOf(d)<5)||e>.85&&L.indexOf(d)<9||e>1.8?null:'none')}
+const zoom=d3.zoom().scaleExtent([1,14]).translateExtent([[0,0],[W,H]]).on('zoom',e=>{k=e.transform.k;root.attr('transform',e.transform);upd()});svg.call(zoom);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,T=()=>still?svg:svg.transition().duration(600);
+$('zi').onclick=()=>T().call(zoom.scaleBy,1.6);$('zo').onclick=()=>T().call(zoom.scaleBy,1/1.6);
+$('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('map').requestFullscreen()}catch{tip('Tam ekran bu görünümde açılamadı.')}};
+const G=[['Dünya'],['Orta Doğu',30,64,10,42],['Avrupa ve Karadeniz',-8,56,34,60],['Hindistan',62,96,4,34],['Doğu Asya',92,146,-4,56],['Kuzey Amerika',-128,-72,22,60]];
+G.forEach(g=>{const b=document.createElement('button');b.textContent=g[0];b.onclick=()=>{if(!g[1]&&g[1]!==0)return T().call(zoom.transform,d3.zoomIdentity);const a=pr([g[1],g[4]]),c=pr([g[2],g[3]]),q=Math.min(14,W/Math.abs(c[0]-a[0]),H/Math.abs(c[1]-a[1]))*.95;T().call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(q).translate(-(a[0]+c[0])/2,-(a[1]+c[1])/2))};$('go').append(b)});
+const show=()=>{fg.style('display',f=>on[f[0]]?null:'none');gp.style('display',on.p?null:'none');gc.style('display',on.c?null:'none');gq.style('display',on.l?null:'none');fg.select('.b').attr('stroke-opacity',on.l?.3:.7);upd()};
+[...Object.entries(R),['-'],['p','Boru hatları'],['c','Boğazlar'],['l','Limanlar']].forEach(([q,n])=>{if(q==='-'){const s=document.createElement('span');s.className='sep';return $('bar').append(s)}
+const b=document.createElement('button');b.innerHTML=`<i style="background:${q==='p'?'repeating-linear-gradient(90deg,var(--pipe) 0 5px,transparent 5px 8px)':q==='c'?'var(--me)':q==='l'?'linear-gradient(90deg,var(--pipe) 50%,var(--imp) 50%)':`var(--${q})`}${q==='c'?';width:12px;height:12px;border-radius:50%;vertical-align:-1px':''}"></i>${n}`;b.setAttribute('aria-pressed',!!on[q]);b.onclick=()=>{on[q]=!on[q];if(q==='l')tip(on.l?'Daire: yükleme (ihracat) limanı. Sarı kare: boşaltma (ithalat) limanı. Alan hacmi gösterir. Diğer adlar için bir bölgeye yaklaşın.':base);b.setAttribute('aria-pressed',!!on[q]);show()};$('bar').append(b)});
+const size=new ResizeObserver(()=>{const b=$('map').getBoundingClientRect();px=1/Math.min(b.width/W,b.height/H);upd()});size.observe($('map'));show();
+fetch('countries.json').then(r=>r.json()).then(t=>{land.selectAll('path').data(topojson.feature(t,t.objects.countries).features.filter(d=>d.properties.name!=='Antarctica')).join('path').attr('d',d3.geoPath(pr)).style('fill','var(--land)').style('stroke','var(--edge)').attr('stroke-width',.8).attr('vector-effect','non-scaling-stroke');tip(base)}).catch(()=>tip('Ülke sınırları yüklenemedi; sayfayı yenileyin.'));
+}
+</script>
+<script>
+function dogalgaz(){
+const $=i=>document.getElementById(i),fmt=v=>Number.isInteger(v)?String(v):v.toFixed(1).replace('.',',');
+const R={me:'Orta Doğu',am:'Amerika',ru:'Rusya ve Hazar',af:'Afrika',eu:'Norveç',ap:'Asya-Pasifik'};
+const gulf=[[51.6,25.9],[54,26.2],[56.6,26.4],[59.5,24]],asia=[[64,18],[74,8],[81,4.8],[94,6.2],[99.5,3.6],[104,1.2]],cape=[[18,-37],[42,-33]],cn=[[110,6],[114.5,17],[120,24],[122.5,30.5]],jp=[[112,7],[120,18.5],[128,26],[137,33.8]],ab=[[-94,29],[-86,25.5],[-80,25],[-76,31]];
+const F=[
+['am','ABD','Avrupa',99.6,0,[...ab,[-50,42],[-20,48.5],[-5,49.3],[3.5,52]],'l'],
+['am','ABD','Asya',24,3,[[-94,29],[-86,25],[-79,23],[-58,14],[-33,-6],[-10,-26],...cape,[72,-12],[92,4],[99.5,3.6],[104,1.2],...jp],'l'],
+['am','ABD','Mısır ve Orta Doğu',13.7,0,[...ab,[-40,36],[-8,35.9],[4,37.6],[18,35],[29.5,31.8]],'l'],
+['am','ABD','Orta ve Güney Amerika',9.4,0,[[-94,29],[-85.5,22.5],[-78,17],[-66,14.5],[-50,8],[-33,-4],[-36,-14],[-42,-23.3]],'l'],
+['me','Katar','Çin',26.7,0,[...gulf,...asia,[109,7],...cn.slice(1)],'l'],
+['me','Katar','Hindistan ve Pakistan',25.3,3,[...gulf.slice(0,3),[60,24.3],[65,22.5],[69.5,22.3]],'l'],
+['me','Katar','Japonya, Güney Kore ve Tayvan',25,-8,[...gulf,...asia,...jp],'l'],
+['me','Katar','Güneydoğu Asya',13.6,6,[...gulf,...asia,[103.5,6],[100.6,12.6]],'l'],
+['me','Umman ve BAE','Asya',20.5,-15,[[59.5,22.7],[62,20],[66,16],...asia.slice(1),...jp],'l'],
+['me','Katar','Avrupa',12.7,0,[...gulf,[58,8],[50,-12],[40,-31],[18,-36],[0,-18],[-17,5],[-20,20],[-12,42],[-6,48.5],[3.5,52]],'l'],
+['ap','Avustralya','Japonya, Güney Kore ve Tayvan',65.9,0,[[115.5,-20.3],[115.7,-9],[118.5,-1],[124,4],[129,12],[133,24],[137.5,33.5]],'l'],
+['ap','Avustralya','Çin',27.9,0,[[115.5,-20.3],[115.7,-9],[118.5,-1],[119.6,7],[118.5,14],[119.5,22],[122.5,30.5]],'l'],
+['ap','Avustralya','Diğer Asya',10.9,0,[[115.5,-20.3],[107,-11],[104.8,-6.6],[107,-3],[105,1.8],[103.5,6],[100.6,12.6]],'l'],
+['ap','Malezya, Endonezya, Brunei ve PNG','Japonya, Güney Kore ve Tayvan',46.2,0,[[113,3.6],[115,10],[119.8,19.5],[127,27],[137,33.8]],'l'],
+['ap','Malezya, Endonezya, Brunei ve PNG','Çin',19.1,0,[[113,3.6],[111.5,10],[115,18],[120,24],[122.5,30.5]],'l'],
+['ru','Rusya','Avrupa',20.3,0,[[72,71.4],[68,73.6],[50,73],[33,72.3],[16,70],[4,63],[2,56],[3.5,52]],'l'],
+['ru','Rusya','Asya',22.3,0,[[142.9,46.4],[140,44],[136,40],[132,37],[129.3,34.6]],'l'],
+['af','Kuzey Afrika','Avrupa',13.6,0,[[0,36],[3,39],[4.9,43.2]],'l'],
+['af','Sahra altı Afrika','Avrupa',16.7,0,[[7,4],[-8,2.5],[-19,12],[-18,28],[-12,42],[-6,48.5],[3.5,52]],'l'],
+['af','Sahra altı Afrika','Asya',19.5,0,[[7,4],[7,-18],...cape,[80,-16],[104.5,-7],[107,-3],...cn],'l'],
+['eu','Norveç','Avrupa',115,0,[[4,61],[4.5,57],[7,53.4]],'b'],
+['am','Kanada','ABD',87.2,0,[[-116,56],[-108,46],[-96,40]],'b'],
+['am','ABD','Meksika',66,0,[[-99,30.5],[-101,26],[-101,22]],'b'],
+['am','ABD','Kanada',28.2,0,[[-85,39.5],[-83,43],[-79.5,45.2]],'b'],
+['ru','Rusya','Çin',36.7,0,[[116,61.5],[129,57],[129.5,50],[124,43]],'b'],
+['ru','Rusya','Avrupa ve Türkiye',36,0,[[41,47],[37.5,44],[31,42.8],[28,42.8],[23,45]],'b'],
+['ru','Türkmenistan, Özbekistan ve Kazakistan','Çin',36.7,0,[[61,39.5],[68,43.2],[78,45.5],[90,44.8]],'b'],
+['ru','Azerbaycan','Avrupa ve Türkiye',23.4,0,[[49.5,40.6],[42,42],[33,40.6],[26,41.7],[20,42]],'b'],
+['ru','Rusya','Belarus',15.9,0,[[45,56.5],[36,55.7],[29,54.3]],'b'],
+['af','Cezayir','Avrupa',28.3,0,[[2,33.5],[7,36],[9.8,39],[10.5,43.3]],'b'],
+['me','Katar','BAE ve Umman',19.8,0,[[51.5,25.4],[52.8,24.2],[54.8,23.5]],'b']].sort((a,b)=>b[3]-a[3]);
+const P=[
+['Orta Asya–Çin','A, B ve C hatları: Türkmenistan → Sincan. Fiili akış 40’a yakın.',55,[[[62.5,38],[64.5,39.8],[69.5,42],[77,43.6],[80.3,44.2],[87.5,43.9]]],[74,41.3]],
+['Kuzey Akım 1','Rusya → Almanya. 2022’deki sabotajdan beri devre dışı.',55,[[[28.7,60.6],[23,59.3],[18,56],[13.6,54.1]]],[19,57.8],1],
+['Sibirya’nın Gücü','Yakutistan → Çin. 2025’te 38,8 taşıdı.',38,[[[118.3,60],[125,58.6],[127.5,50.3],[125,46.6],[123.4,41.8],[116.6,39.8]]],[117,56.5]],
+['TransMed','Cezayir → Tunus → İtalya.',33,[[[3.3,32.9],[8.5,35],[11,37],[12.6,37.6],[15.5,38.2],[16,40],[11.5,44.6]]],[8,33.3]],
+['TürkAkım','Rusya → Türkiye ve Balkanlar. Rus boru gazının AB’ye kalan tek yolu.',31.5,[[[37.4,44.8],[33,43.2],[28.1,41.6],[25,43],[20.5,44.5],[20.1,46.2]]],[33.5,44]],
+['Langeled','Norveç → Birleşik Krallık.',25.5,[[[7,62.9],[3,58.4],[0.1,53.7]]],[0,60]],
+['Europipe II','Norveç → Almanya.',24,[[[5.5,59.3],[5.5,57],[7.4,53.7]]],[9,58]],
+['Dolphin','Katar → BAE. Kapasite değil, 2025 akışı.',19.8,[[[51.6,25.9],[53.3,24.9],[54.5,24.4]]],[52.4,23.2]],
+['Europipe I','Norveç → Almanya.',18,[[[2.4,58.2],[4.5,55.5],[7.2,53.6]]],[2,56]],
+['TANAP','Azerbaycan → Türkiye → Yunanistan sınırı. Çizgi, Bakü’den gelen Güney Kafkasya hattını da içerir.',16,[[[49.4,40.2],[45,41.3],[42.8,41.4],[36,39.6],[30,39.7],[26.3,40.9]]],[36,38.7]],
+['Mavi Akım','Rusya → Samsun → Ankara.',16,[[[38.5,45],[37.6,43],[36.3,41.3],[33,39.9]]],[40,42.8]],
+['TAP','Yunanistan → Arnavutluk → İtalya. 2026’da 1,2 artışla.',11.2,[[[26.3,40.9],[22.9,40.9],[20,40.7],[18.5,40.3]]],[21.5,39.6]],
+['Medgaz','Cezayir → İspanya.',10.7,[[[3.3,32.9],[0,34.5],[-1.3,35.3],[-2.3,36.8]]],[-3.5,34.6]],
+['Baltic Pipe','Norveç → Danimarka → Polonya.',10,[[[5.6,56.4],[8.3,55.8],[11.5,55.3],[14.5,54.2]]],[13,55.9]],
+['GreenStream','Libya → Sicilya. 2025 akışı yalnızca 0,9.',8,[[[12,32.9],[13,35],[14.2,37.1]]],[15.8,34.6]],
+['Tebriz–Ankara','İran → Türkiye. Kapasite değil, 2025 akışı.',7.4,[[[46.3,38.1],[44,39.4],[39.7,39.9],[32.9,39.9]]],[43.5,37.7]]];
+const C=[['Hürmüz',56.6,26.4,109,14],['Malakka',101,3,104,57],['Ümit Burnu',19,-36,62,80],['Danimarka',11.3,56.5,20,11],['Süveyş',32.4,30.5,17,24],['Babülmendep',43.4,12.5,11,null],['Çanakkale + İstanbul',28,40.6,8,2],['Panama',-79.7,9,3,11]];
+const Q=[
+['x','Ras Laffan',51.55,25.92,77.1,'Katar. Mart 2026 saldırılarından sonra 64,3’ü kullanılabilir',12,-8,'start'],['x','Sabine Pass',-93.87,29.75,30,'ABD',10,-10,'start'],['x','Bintulu',113.05,3.27,29.3,'Malezya',10,16,'start'],['x','Corpus Christi',-97.27,27.88,25,'ABD. Genişleme tamamlanınca 28,9',-12,8,'end'],['x','Bonny',7.15,4.42,22,'Nijerya',10,16,'start'],['x','Plaquemines',-89.9,29.6,20,'ABD, yaklaşık değer. Devreye alma sürüyor',12,14,'start'],['x','Golden Pass',-94.1,29.55,18.1,'ABD, azami. İlk kargo Nisan 2026',-10,-12,'end'],['x','Yamal',72.05,71.27,17.4,'Rusya',12,5,'start'],['x','Gorgon',115.45,-20.8,15.6,'Avustralya',-11,5,'end'],['x','Freeport',-95.3,28.93,15,'ABD. Patlama ve yangın nedeniyle kapalıydı; 2026 sonunda dönmesi bekleniyordu',10,24,'start'],['x','North West Shelf',116.78,-20.6,14.3,'Avustralya',11,8,'start'],['x','LNG Canada',-128.7,54,14,'Kanada. Faz 2 ile 28’e çıkacak',-10,4,'end'],['x','Cameron',-93.33,30.04,13.5,'ABD',12,-22,'start'],
+['m','Incheon',126.6,37.35,54.5,'Güney Kore',-14,-6,'end'],['m','Pyeongtaek',126.8,36.98,41,'Güney Kore',-14,14,'end'],['m','Sodegaura',139.98,35.45,29,'Japonya',12,4,'start'],['m','Tongyeong',128.45,34.8,26.5,'Güney Kore',10,16,'start'],['m','Yancheng (Binhai)',120.3,34.3,20,'Çin. Başka bir kaynak 6 veriyor',-12,8,'end'],['m','Aliağa',26.93,38.83,16.4,'Türkiye. EgeGaz 10,7 ve Etki FSRU 5,7',-10,5,'end'],['m','Dahej',72.53,21.68,15,'Hindistan',11,5,'start'],['m','Isle of Grain',.7,51.43,14.3,'Birleşik Krallık',-10,-4,'end'],['m','Barselona',2.15,41.33,12.6,'İspanya',10,12,'start'],['m','Tangshan',118.95,39,12,'Çin',-10,0,'end'],['m','Gate (Rotterdam)',4.05,51.95,11.8,'Hollanda',10,-6,'start'],['m','Marmara Ereğlisi',27.95,40.98,9.9,'Türkiye',9,-6,'start'],['m','Montoir',-2.15,47.3,8,'Fransa',-9,5,'end'],['m','Dörtyol FSRU',36.1,36.85,7.5,'Türkiye',9,12,'start'],['m','Saros FSRU',26.6,40.6,5.6,'Türkiye',-9,-3,'end']];
+const L=[['ABD',-103,38],['Kanada',-100,61],['Brezilya',-52,-10],['Avrupa',9,48.5],['Rusya',85,62],['Hindistan',79,23],['Çin',104,35],['Japonya',143,40],['Nijerya',8,9],['Türkiye',33,39],['Avustralya',134,-25],['Kazakistan',68,49],['İran',54,32.5],['Suudi Arabistan',47,19.5]];
+$('tp').innerHTML=P.map(p=>`<tr><td>${p[0]}<small>${p[1]}</small></td><td class="n">${fmt(p[2])}</td></tr>`).join('');
+$('tf').innerHTML=F.map(f=>`<tr><td>${f[1]} → ${f[2]}<small>${f[6]==='l'?'LNG':'Boru hattı'}</small></td><td class="n">${fmt(f[3])}</td></tr>`).join('');
+[['tx','x'],['tm','m']].forEach(([i,t])=>$(i).innerHTML=Q.filter(q=>q[0]===t).sort((a,b)=>b[4]-a[4]).map(q=>`<tr><td>${q[1]}<small>${q[5]}</small></td><td class="n">${fmt(q[4])}</td></tr>`).join(''));
+$('tc').innerHTML=C.map(c=>`<tr><td>${c[0]}</td><td class="n">${fmt(c[3])}</td><td class="n">${c[4]==null?'veri yok':fmt(c[4])}</td></tr>`).join('');
+const base='Beyaz kesikli çizgiler LNG, düz renkli çizgiler boru gazı akışıdır. Değer için bir çizgiye gelin veya dokunun. Kaydırarak gezinin, tekerlekle yakınlaşın.',tip=t=>$('tip').textContent=t;
+const W=1400,H=720,svg=d3.select('#map svg').attr('viewBox',`0 0 ${W} ${H}`),root=svg.append('g');
+const pr=d3.geoNaturalEarth1().rotate([-12,0]).fitExtent([[-40,10],[W+40,H-10]],{type:'MultiPoint',coordinates:[[-155,10],[179,10],[10,76],[10,-52]]});
+const land=root.append('g'),gf=root.append('g'),gp=root.append('g'),gl=root.append('g'),gc=root.append('g'),gq=root.append('g');
+const line=d3.line().curve(d3.curveCatmullRom.alpha(.5)),w=v=>Math.max(2,v*.17),on={me:1,am:1,ru:1,af:1,eu:1,ap:1,lng:1,boru:1,p:1,c:0,l:0};
+const pts=f=>{const p=f[5].map(c=>pr(c)),o=f[4]*1.05;return p.map((q,i)=>{if(!o||i<3||i>p.length-2)return q;const a=p[i-1],b=p[i+1],x=b[0]-a[0],y=b[1]-a[1],n=Math.hypot(x,y)||1;return[q[0]-y/n*o,q[1]+x/n*o]})};
+const ns=s=>s.attr('fill','none').attr('vector-effect','non-scaling-stroke').attr('stroke-linecap','round').attr('stroke-linejoin','round');
+const fg=gf.selectAll('g').data(F).join('g');
+ns(fg.append('path').attr('class','b')).attr('d',f=>line(pts(f))).style('stroke',f=>`var(--${f[0]})`).attr('stroke-opacity',.7);
+ns(fg.append('path').attr('class','mv')).attr('d',f=>line(pts(f))).attr('stroke','#fff').attr('stroke-opacity',.85).attr('stroke-width',1.3).attr('stroke-dasharray','4 14').style('display',f=>f[6]==='l'?null:'none');
+fg.append('path').attr('class','fix').attr('d','M-6 -7L9 0L-6 7z').style('fill',f=>`var(--${f[0]})`).each(function(f){const p=pts(f),a=p.at(-2),b=p.at(-1);this._p=b;this._r=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI});
+ns(fg.append('path')).attr('d',f=>line(pts(f))).attr('stroke','transparent').attr('stroke-width',18);
+const pd=p=>p[3].map(s=>line(s.map(c=>pr(c)))).join('');
+const pg=gp.selectAll('g').data(P).join('g');
+ns(pg.append('path').attr('class','h')).attr('d',pd).style('stroke','var(--land)');
+ns(pg.append('path').attr('class','b')).attr('d',pd).style('stroke',p=>p[5]?'var(--off)':'var(--pipe)').attr('stroke-opacity',p=>p[5]?.75:1).attr('stroke-linecap','butt');
+ns(pg.append('path')).attr('d',pd).attr('stroke','transparent').attr('stroke-width',18);
+pg.append('text').attr('class','fix').attr('text-anchor','middle').text(p=>p[5]?`${p[0]} (devre dışı)`:`${p[0]} ${fmt(p[2])}`).each(function(p){this._p=pr(p[4])});
+const lt=gl.selectAll('text').data(L).join('text').attr('class','fix c').attr('text-anchor','middle').text(d=>d[0]).each(function(d){this._p=pr([d[1],d[2]])});
+const r=v=>Math.sqrt(v||0)*2.6,cg=gc.selectAll('g').data(C).join('g').attr('class','fix').each(function(d){this._p=pr([d[1],d[2]])});
+cg.append('circle').attr('r',d=>r(d[4])).style('fill','var(--me)').attr('fill-opacity',.6);
+cg.append('circle').attr('r',d=>r(d[3])).attr('fill','none').style('stroke','var(--ink)').attr('stroke-width',2).attr('stroke-dasharray','4 3');
+cg.append('text').attr('text-anchor','middle').attr('y',d=>r(Math.max(d[3],d[4]))+15).text(d=>`${d[0]} ${fmt(d[3])} → ${d[4]==null?'veri yok':fmt(d[4])}`);
+const rq=v=>Math.sqrt(v)*1.6,qg=gq.selectAll('g').data([...Q].sort((a,b)=>b[4]-a[4])).join('g').attr('class','fix').each(function(q){this._p=pr([q[2],q[3]])});
+qg.append('path').attr('d',q=>{const a=rq(q[4]);return q[0]==='x'?`M${-a} 0a${a} ${a} 0 1 0 ${2*a} 0a${a} ${a} 0 1 0 ${-2*a} 0z`:`M${-a*.9} ${-a*.9}h${a*1.8}v${a*1.8}h${-a*1.8}z`}).style('fill',q=>q[0]==='x'?'var(--pipe)':'var(--imp)').style('stroke',q=>q[0]==='x'?'var(--bg)':'#0d2a26').attr('stroke-width',1.5);
+qg.append('circle').attr('r',14).attr('fill','transparent');
+qg.append('text').attr('x',q=>q[6]).attr('y',q=>q[7]).attr('text-anchor',q=>q[8]).text(q=>`${q[1]} ${fmt(q[4])}`);
+qg.on('mouseenter click',(e,q)=>tip(`${q[1]}, ${q[0]==='x'?'sıvılaştırma':'gazlaştırma'} kapasitesi ${fmt(q[4])} milyon ton/yıl. ${q[5]}.`)).on('mouseleave',()=>tip(base));
+fg.on('mouseenter click',(e,f)=>{tip(`${f[1]} → ${f[2]}: ${fmt(f[3])} milyar m³, ${f[6]==='l'?'LNG':'boru hattı'} (2025)`);fg.select('.b').attr('stroke-opacity',h=>h===f?1:.18)}).on('mouseleave',()=>{fg.select('.b').attr('stroke-opacity',on.l?.3:.7);tip(base)});
+pg.on('mouseenter click',(e,p)=>tip(`${p[0]} boru hattı, ${fmt(p[2])} milyar m³/yıl. ${p[1]}`)).on('mouseleave',()=>tip(base));
+cg.on('mouseenter click',(e,d)=>tip(`${d[0]}: 2025 4. çeyrek ${fmt(d[3])}, 2026 3. çeyrek ${d[4]==null?'veri yok':fmt(d[4])} milyar m³/yıl LNG`)).on('mouseleave',()=>tip(base));
+let k=1,px=1;
+function upd(){cg.select('text').style('display',d=>k/px>.6||d[0]==='Hürmüz'||d[0]==='Malakka'?null:'none').style('font-size',Math.round(13/Math.min(1,Math.max(.45,k/px)))+'px');const s=Math.pow(k,.25),z=px/k;
+fg.select('.b').attr('stroke-width',f=>w(f[3])*s/Math.max(1,px*.8));pg.select('.b').attr('stroke-width',p=>(1.8+p[2]*.07)*s).attr('stroke-dasharray',`${7*s} ${4*s}`);pg.select('.h').attr('stroke-width',p=>(4.5+p[2]*.07)*s);
+root.selectAll('.fix').attr('transform',function(){return`translate(${this._p}) scale(${z*(this.tagName==='text'?1:Math.min(1,Math.max(.45,k/px)))})${this._r!=null?`rotate(${this._r})`:''}`});
+const e=k/px;qg.select('text').style('display',q=>e>1.9||(e>.6&&q[4]>=29)?null:'none');pg.select('text').style('display',p=>!on.l&&(e>2.6||e>.75&&p[2]>=38&&!p[5])?null:'none');
+lt.style('display',d=>(e>.45&&!on.l&&L.indexOf(d)<5)||e>.85&&L.indexOf(d)<9||e>1.8?null:'none')}
+const zoom=d3.zoom().scaleExtent([1,14]).translateExtent([[0,0],[W,H]]).on('zoom',e=>{k=e.transform.k;root.attr('transform',e.transform);upd()});svg.call(zoom);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,T=()=>still?svg:svg.transition().duration(600);
+$('zi').onclick=()=>T().call(zoom.scaleBy,1.6);$('zo').onclick=()=>T().call(zoom.scaleBy,1/1.6);
+$('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await $('map').requestFullscreen()}catch{tip('Tam ekran bu görünümde açılamadı.')}};
+const G=[['Dünya'],['Türkiye ve Orta Doğu',22,62,18,46],['Avrupa',-8,42,33,63],['Doğu Asya',92,146,-4,56],['Avustralya',95,150,-32,8],['Kuzey Amerika',-128,-72,22,60]];
+G.forEach(g=>{const b=document.createElement('button');b.textContent=g[0];b.onclick=()=>{if(!g[1]&&g[1]!==0)return T().call(zoom.transform,d3.zoomIdentity);const a=pr([g[1],g[4]]),c=pr([g[2],g[3]]),q=Math.min(14,W/Math.abs(c[0]-a[0]),H/Math.abs(c[1]-a[1]))*.95;T().call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(q).translate(-(a[0]+c[0])/2,-(a[1]+c[1])/2))};$('go').append(b)});
+const show=()=>{fg.style('display',f=>on[f[0]]&&on[f[6]==='l'?'lng':'boru']?null:'none');gp.style('display',on.p?null:'none');gc.style('display',on.c?null:'none');gq.style('display',on.l?null:'none');fg.select('.b').attr('stroke-opacity',on.l?.3:.7);upd()};
+[...Object.entries(R),['-'],['lng','LNG akışları'],['boru','Boru gazı akışları'],['p','Boru hatları'],['c','Boğazlar'],['l','LNG terminalleri']].forEach(([q,n])=>{if(q==='-'){const s=document.createElement('span');s.className='sep';return $('bar').append(s)}
+const b=document.createElement('button');b.innerHTML=`<i style="background:${q==='p'?'repeating-linear-gradient(90deg,var(--pipe) 0 5px,transparent 5px 8px)':q==='c'?'var(--me)':q==='lng'?'repeating-linear-gradient(90deg,var(--mute) 0 7px,var(--bg) 7px 9px)':q==='boru'?'var(--mute)':q==='l'?'linear-gradient(90deg,var(--pipe) 50%,var(--imp) 50%)':`var(--${q})`}${q==='c'?';width:12px;height:12px;border-radius:50%;vertical-align:-1px':''}"></i>${n}`;b.setAttribute('aria-pressed',!!on[q]);b.onclick=()=>{on[q]=!on[q];if(q==='l')tip(on.l?'Daire: sıvılaştırma (ihracat) terminali. Sarı kare: gazlaştırma (ithalat) terminali. Alan kapasiteyi gösterir. Diğer adlar için bir bölgeye yaklaşın.':base);b.setAttribute('aria-pressed',!!on[q]);show()};$('bar').append(b)});
+const size=new ResizeObserver(()=>{const b=$('map').getBoundingClientRect();px=1/Math.min(b.width/W,b.height/H);upd()});size.observe($('map'));show();
+fetch('countries.json').then(r=>r.json()).then(t=>{land.selectAll('path').data(topojson.feature(t,t.objects.countries).features.filter(d=>d.properties.name!=='Antarctica')).join('path').attr('d',d3.geoPath(pr)).style('fill','var(--land)').style('stroke','var(--edge)').attr('stroke-width',.8).attr('vector-effect','non-scaling-stroke');tip(base)}).catch(()=>tip('Ülke sınırları yüklenemedi; sayfayı yenileyin.'));
+}
+</script>
+<script>{
+const maps={petrol,dogalgaz},names={petrol:'Dünya petrol akış haritası',dogalgaz:'Dünya doğal gaz akış haritası'};let now;
+const show=k=>{if(k===now)return;now=k;
+document.getElementById('app').replaceChildren(document.getElementById('t-'+k).content.cloneNode(true));
+document.getElementById('ttl').textContent=names[k];
+document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+maps[k]()};
+const route=()=>show(location.hash==='#dogalgaz'?'dogalgaz':'petrol');
+document.querySelectorAll('.sw button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.k;show(b.dataset.k)});
+addEventListener('hashchange',route);route();
+}</script></body></html>
