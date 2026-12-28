@@ -110,13 +110,13 @@ at:(x,y)=>{c.setTransform(1,0,0,1,0,0);const h=shapes.find(s=>c.isPointInPath(s.
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>redrawLand());
 new MutationObserver(()=>redrawLand()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const getProduction=(()=>{let p;return()=>p||(p=fetch('production.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).catch(e=>{p=null;throw e}))})();
-// Üretim katmanı: açılınca akışlar gizlenir (istenirse tek tek geri açılır), kapanınca önceki seçim geri gelir.
+// Üretim katmanı: yalnızca ülkeleri boyar; akışlar ve diğer katmanlar olduğu gibi kalır.
 function productionLayer(fuel,{land,svg,root,on,show,say,base}){
 const $=i=>document.getElementById(i),steps=[[10,1],[5,.78],[2,.58],[.5,.38],[0,.2]],labels=['%10 ve üzeri','%5–10','%2–5','%0,5–2','%0,5’ten az'];
 const x=fuel==='petrol'?{c:'me',n:'petrol',u:'milyon varil/gün',d:'Ham petrol ve kondensat',k:1}:{c:'am',n:'doğal gaz',u:'milyar m³/yıl',d:'Kuru doğal gaz',k:0};
 const tr=(v,n)=>v.toLocaleString('tr-TR',{minimumFractionDigits:n,maximumFractionDigits:n}),num=v=>v<.005?'<0,01':tr(v,v<10?2:1),pct=v=>v<.05?'<%0,1':'%'+tr(v,1),alpha=p=>steps.find(s=>p>=s[0])[1];
 const hint='Koyu renk daha büyük üretim payı demektir. Değer için bir ülkeye gelin veya dokunun.';
-let rows,by=new Map(),all=false,saved;
+let rows,by=new Map(),all=false;
 const rest=()=>say(on.u?hint:base);
 function table(){
 const total=rows.reduce((a,r)=>a+r[2],0),top=rows.slice(0,10).reduce((a,r)=>a+r[2],0)/total*100;
@@ -129,8 +129,7 @@ $('key').innerHTML=steps.map((s,i)=>`<span style="font-size:14px;margin-right:8p
 $('all').onclick=()=>{all=!all;table()};
 svg.on('pointermove.prod pointerdown.prod',e=>{if(!on.u||e.target!==svg.node())return;const f=land.at(...d3.pointer(e,root.node()));if(!f)return rest();const h=by.get(f.id);say(h?`${h.r[0]}: ${num(h.r[2])} ${x.u}, dünya üretiminin ${pct(h.p)} kadarı (${h.i+1}. sırada)`:`${f.properties.name}: üretim kaydı yok`)}).on('pointerleave.prod',()=>{if(on.u)rest()});
 return{rest,toggle(){
-if(on.u){Object.assign(on,saved,{u:0})}else{saved={...on};Object.keys(on).forEach(q=>on[q]=0);on.u=1}
-document.querySelectorAll('#bar button').forEach(b=>b.setAttribute('aria-pressed',!!on[b.dataset.q]));
+on.u=!on.u;document.querySelector('#bar [data-q=u]').setAttribute('aria-pressed',on.u);
 $('uretim').hidden=$('key').hidden=!on.u;paint();show();rest();
 if(on.u&&!rows)getProduction().then(p=>{rows=p[fuel];const total=rows.reduce((a,r)=>a+r[2],0);by=new Map(rows.map((r,i)=>[r[1],{r,i,p:r[2]/total*100}]));table();paint()}).catch(()=>$('ud').textContent='Üretim verisi yüklenemedi; sayfayı yenileyin.')}}}
 function petrol(){
