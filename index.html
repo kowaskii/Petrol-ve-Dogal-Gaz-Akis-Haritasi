@@ -132,6 +132,12 @@ return{rest,toggle(){
 on.u=!on.u;document.querySelector('#bar [data-q=u]').setAttribute('aria-pressed',on.u);
 $('uretim').hidden=$('key').hidden=!on.u;paint();show();rest();
 if(on.u&&!rows)getProduction().then(p=>{rows=p[fuel];const total=rows.reduce((a,r)=>a+r[2],0);by=new Map(rows.map((r,i)=>[r[1],{r,i,p:r[2]/total*100}]));table();paint()}).catch(()=>$('ud').textContent='Üretim verisi yüklenemedi; sayfayı yenileyin.')}}}
+// Üzerine gelinen okun tam ortasında değeri gösterir; 'fix' sınıfı sayesinde yakınlaştırmada boyutu sabit kalır.
+function midLabel(root,g,text,z){
+root.select('.mid').remove();if(!g)return;
+const l=g.querySelector('.b'),p=l.getPointAtLength(l.getTotalLength()/2);
+root.append('text').attr('class','fix mid').attr('text-anchor','middle').attr('dy',-9).attr('transform',`translate(${p.x},${p.y}) scale(${z})`).style('font-size','16px').style('font-weight','700').style('stroke','var(--bg)').style('stroke-width','5px').text(text).each(function(){this._p=[p.x,p.y]});
+}
 function petrol(){
 const $=i=>document.getElementById(i),fmt=v=>v.toFixed(1).replace('.',',');
 const R={me:'Orta Doğu',am:'Amerika',ru:'Rusya ve Hazar',af:'Afrika'};
@@ -206,7 +212,7 @@ qg.append('path').attr('d',q=>{const a=rq(q[4]);return q[0]==='x'?`M${-a} 0a${a}
 qg.append('circle').attr('r',14).attr('fill','transparent');
 qg.append('text').attr('x',q=>q[6]).attr('y',q=>q[7]).attr('text-anchor',q=>q[8]).text(q=>`${q[1]} ${fmt(q[4])}`);
 qg.on('mouseenter click',(e,q)=>tip(`${q[1]}, ${q[0]==='x'?'yükleme':'boşaltma'}: ${fmt(q[4])} milyon varil/gün (${q[5]})`)).on('mouseleave',()=>tip(base));
-fg.on('mouseenter click',(e,f)=>{tip(`${f[1]} → ${f[2]}: ${fmt(f[3])} milyon varil/gün (2025)`);fg.select('.b').attr('stroke-opacity',h=>h===f?1:.18)}).on('mouseleave',()=>{fg.select('.b').attr('stroke-opacity',on.l?.3:.7);tip(base)});
+fg.on('mouseenter click',(e,f)=>{midLabel(root,e.currentTarget,`${fmt(f[3])} milyon varil/gün`,px/k);tip(`${f[1]} → ${f[2]}: ${fmt(f[3])} milyon varil/gün (2025)`);fg.select('.b').attr('stroke-opacity',h=>h===f?1:.18)}).on('mouseleave',()=>{midLabel(root);fg.select('.b').attr('stroke-opacity',on.l?.3:.7);tip(base)});
 pg.on('mouseenter click',(e,p)=>tip(`${p[0]} boru hattı, kapasite ${fmt(p[2])} milyon varil/gün. ${p[1]}`)).on('mouseleave',()=>tip(base));
 cg.on('mouseenter click',(e,d)=>tip(`${d[0]}: 2025 4. çeyrek ${fmt(d[3])}, 2026 3. çeyrek ${fmt(d[4])} milyon varil/gün`)).on('mouseleave',()=>tip(base));
 let k=1,px=1,T0=d3.zoomIdentity,raf=0;
@@ -321,7 +327,7 @@ qg.append('path').attr('d',q=>{const a=rq(q[4]);return q[0]==='x'?`M${-a} 0a${a}
 qg.append('circle').attr('r',14).attr('fill','transparent');
 qg.append('text').attr('x',q=>q[6]).attr('y',q=>q[7]).attr('text-anchor',q=>q[8]).text(q=>`${q[1]} ${fmt(q[4])}`);
 qg.on('mouseenter click',(e,q)=>tip(`${q[1]}, ${q[0]==='x'?'sıvılaştırma':'gazlaştırma'} kapasitesi ${fmt(q[4])} milyon ton/yıl. ${q[5]}.`)).on('mouseleave',()=>tip(base));
-fg.on('mouseenter click',(e,f)=>{tip(`${f[1]} → ${f[2]}: ${fmt(f[3])} milyar m³, ${f[6]==='l'?'LNG':'boru hattı'} (2025)`);fg.select('.b').attr('stroke-opacity',h=>h===f?1:.18)}).on('mouseleave',()=>{fg.select('.b').attr('stroke-opacity',on.l?.3:.7);tip(base)});
+fg.on('mouseenter click',(e,f)=>{midLabel(root,e.currentTarget,`${fmt(f[3])} milyar m³`,px/k);tip(`${f[1]} → ${f[2]}: ${fmt(f[3])} milyar m³, ${f[6]==='l'?'LNG':'boru hattı'} (2025)`);fg.select('.b').attr('stroke-opacity',h=>h===f?1:.18)}).on('mouseleave',()=>{midLabel(root);fg.select('.b').attr('stroke-opacity',on.l?.3:.7);tip(base)});
 pg.on('mouseenter click',(e,p)=>tip(`${p[0]} boru hattı, ${fmt(p[2])} milyar m³/yıl. ${p[1]}`)).on('mouseleave',()=>tip(base));
 cg.on('mouseenter click',(e,d)=>tip(`${d[0]}: 2025 4. çeyrek ${fmt(d[3])}, 2026 3. çeyrek ${d[4]==null?'veri yok':fmt(d[4])} milyar m³/yıl LNG`)).on('mouseleave',()=>tip(base));
 let k=1,px=1,T0=d3.zoomIdentity,raf=0;
